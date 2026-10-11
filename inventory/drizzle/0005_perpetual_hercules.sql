@@ -1,0 +1,1 @@
+ALTER TABLE `order_lines` ADD `hidden_at` text;

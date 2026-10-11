@@ -1,0 +1,1 @@
+ALTER TABLE `order_lines` ADD `last_closed_stock_credited` integer DEFAULT false NOT NULL;
