@@ -44,22 +44,3 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
-
-# Credentials, local databases, and inventory exports
-*.tsbuildinfo
-*.key
-*.p12
-*.pfx
-*.sqlite*
-*.db
-*.db-*
-*.csv
-*.tsv
-*.xlsx
-*.xls
-*.sql.gz
-/backups/
-/exports/
-/data/
-/.openai/*
-!/.openai/hosting.json

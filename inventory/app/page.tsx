@@ -11,14 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
 import { PrintReport } from "./print-report";
+import { VoiceWithdraw } from "./voice-withdraw";
 
 type Item = { id: number; name: string; supplier_id: number | null; kind: "warehouse" | "store"; unit_name: string; units_per_case: number; store_base_units: number; reorder_line_units: number; fixed_order_cases: number; lead_days: number; warehouse_units: number; active: number };
 type Supplier = { id: number; name: string };
-type Line = { id: number; item_id: number; batch_id: string | null; cases: number; units_per_case: number; received_units: number; cancelled_units: number; status: "draft" | "sent" | "closed"; last_closed_action: "receive" | "cancel" | null; last_closed_units: number; last_closed_stock_credited: number; sent_at: string | null; due_date: string | null; hidden_at: string | null };
+type Line = { id: number; item_id: number; batch_id: string | null; cases: number; units_per_case: number; received_units: number; cancelled_units: number; status: "draft" | "sent" | "closed"; last_closed_action: "receive" | "cancel" | null; last_closed_units: number; last_closed_stock_credited: number; sent_at: string | null; due_date: string | null; hidden_at: string | null; item_name: string | null; supplier_name: string | null; supplier_id_at_order: number | null; unit_name_at_order: string | null };
 type OrderEvent = { id: number; order_line_id: number; event_type: "receive" | "cancel_remaining" | "undo_receipts" | "restore_completion"; received_delta: number; cancelled_delta: number; warehouse_delta: number; created_at: string };
-type State = { items: Item[]; lines: Line[]; events: OrderEvent[]; suppliers: Supplier[]; settings: Record<string, string> };
+type State = { revision: number; items: Item[]; lines: Line[]; events: OrderEvent[]; suppliers: Supplier[]; settings: Record<string, string> };
 type View = "ホーム" | "発注リスト" | "到着待ち" | "倉庫在庫" | "品目設定";
-type ItemForm = { id?: number; name: string; supplierId: number | null; kind: "warehouse" | "store"; unitName: string; unitsPerCase: number; reorderLineUnits: number; fixedOrderCases: number; leadDays: number; warehouseUnits: number };
+type ItemForm = { expectedRevision?: number; id?: number; name: string; supplierId: number | null; kind: "warehouse" | "store"; unitName: string; unitsPerCase: number; reorderLineUnits: number; fixedOrderCases: number; leadDays: number; warehouseUnits: number };
 type WebTool = { name: string; title: string; description: string; inputSchema: object; annotations: { readOnlyHint: boolean; untrustedContentHint: boolean }; execute: (input: unknown) => Promise<unknown> };
 type WebContext = { registerTool: (tool: WebTool, options: { signal: AbortSignal }) => void | Promise<void> };
 const blankItem: ItemForm = { name: "", supplierId: null, kind: "warehouse", unitName: "個", unitsPerCase: 1, reorderLineUnits: 1, fixedOrderCases: 1, leadDays: 2, warehouseUnits: 0 };
@@ -31,6 +32,7 @@ function displayUnits(units: number, item: Pick<Item, "units_per_case" | "unit_n
   const q = splitUnits(units, item.units_per_case);
   return `${q.cases}ケース${q.loose ? ` + ${q.loose}${item.unit_name}` : ""}`;
 }
+function historicalItem(line: Line, item: Item): Item { return line.status === "draft" ? item : { ...item, name: line.item_name ?? item.name, unit_name: line.unit_name_at_order ?? item.unit_name, supplier_id: line.item_name ? line.supplier_id_at_order : item.supplier_id }; }
 function remaining(line: Line) { return line.cases * line.units_per_case - line.received_units - line.cancelled_units; }
 function todayJst() { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
 function daysFromToday(date: string) { return Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(todayJst() + "T00:00:00Z")) / 86400000); }
@@ -53,21 +55,35 @@ function orderEventText(event: OrderEvent, line: Line, item: Item) {
 }
 
 export default function Home() {
-  const [data, setData] = useState<State>({ items: [], lines: [], events: [], suppliers: [], settings: {} });
+  const [data, setData] = useState<State>({ revision: 0, items: [], lines: [], events: [], suppliers: [], settings: {} });
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const dataRef = useRef(data);
+  const pendingRequest = useRef<{ signature: string; body: Record<string,unknown> } | null>(null);
+  const [retryNeeded, setRetryNeeded] = useState(false);
+  const setPendingRequest = (value: {signature:string;body:Record<string,unknown>} | null) => {
+    pendingRequest.current = value;
+    try { if (value) sessionStorage.setItem("stockroom-pending-mutation",JSON.stringify(value)); else sessionStorage.removeItem("stockroom-pending-mutation"); } catch { /* In-memory receipt still protects retries in this tab. */ }
+  };
+  useEffect(() => {
+    try { const saved = sessionStorage.getItem("stockroom-pending-mutation"); if (saved) { const value=JSON.parse(saved); if (typeof value?.signature === "string" && typeof value?.body?.requestId === "string") { pendingRequest.current=value; setRetryNeeded(true); } } } catch { /* Ignore unavailable browser storage. */ }
+  }, []);
+  const loadSequence = useRef(0);
+  const pauseRefresh = useRef(false);
   const [view, setView] = useState<View>("ホーム");
   const [deliveryTab, setDeliveryTab] = useState<"waiting" | "completed">("waiting");
   const [expandedStockId, setExpandedStockId] = useState<number | null>(null);
   const [itemForm, setItemForm] = useState<ItemForm | null>(null);
-  const [qty, setQty] = useState<{ kind: "withdraw" | "setStock" | "receive"; item: Item; line?: Line } | null>(null);
+  const [qty, setQty] = useState<{ kind: "withdraw" | "setStock" | "receive"; expectedRevision: number; item: Item; line?: Line } | null>(null);
   const [qtyCases, setQtyCases] = useState(0);
   const [qtyLoose, setQtyLoose] = useState(0);
   const [recipientOpen, setRecipientOpen] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState("");
   const [sendOpen, setSendOpen] = useState(false);
   const [mailOpened, setMailOpened] = useState(false);
+  const [sendRevision, setSendRevision] = useState(0);
   const [cancelLine, setCancelLine] = useState<Line | null>(null);
   const [restoreLine, setRestoreLine] = useState<Line | null>(null);
   const [deleteLine, setDeleteLine] = useState<Line | null>(null);
@@ -102,29 +118,55 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
+      const sequence = ++loadSequence.current;
       const response = await fetch("/api", { cache: "no-store" });
       const json = await response.json() as State & { error?: string };
       if (!response.ok) throw new Error(json.error || "読み込めませんでした。");
+      if (sequence !== loadSequence.current) return false;
+      dataRef.current = json;
       setData(json);
       setRecipientEmail(json.settings.recipient_email || "");
       setLoadError("");
-    } catch (error) { setLoadError(error instanceof Error ? error.message : "読み込めませんでした。"); }
+      return true;
+    } catch (error) { setLoadError(error instanceof Error ? error.message : "読み込めませんでした。"); return false; }
     finally { setLoaded(true); }
   }, []);
-  useEffect(() => { const initial = window.setTimeout(() => { void load(); }, 0); const timer = setInterval(() => setNowTick((n) => n + 1), 60_000); return () => { clearTimeout(initial); clearInterval(timer); }; }, [load]);
-  const post = useCallback(async (body: Record<string, unknown>, message?: string) => {
-    setBusy(true);
-    try {
-      const response = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const json = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(json.error || "保存できませんでした。");
-      await load();
-      if (message) toast.success(message);
-      return true;
-    } catch (error) { toast.error(error instanceof Error ? error.message : "保存できませんでした。"); return false; }
-    finally { setBusy(false); }
+  useEffect(() => {
+    const refresh = () => { if (!pauseRefresh.current && !savingRef.current && !pendingRequest.current && document.visibilityState === "visible" && !document.querySelector('[role="dialog"], [role="alertdialog"]')) void load(); };
+    const initial = window.setTimeout(() => void load(), 0);
+    const timer = setInterval(() => { setNowTick(n => n + 1); refresh(); }, 15_000);
+    window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh);
+    return () => { clearTimeout(initial); clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
   }, [load]);
-  const dataRef = useRef(data);
+  pauseRefresh.current = !!(itemForm || qty || sendOpen || recipientOpen || supplierOpen || cancelLine || restoreLine || undoLine || archiveItem || deleteLine || bulkDeleteLines);
+  const post = useCallback(async (body: Record<string, unknown>, message?: string) => {
+    if (savingRef.current) return false;
+    const signature = JSON.stringify(body);
+    if (pendingRequest.current && pendingRequest.current.signature !== signature) {
+      toast.error("前の保存結果を確認してから操作してください。画面上部の「保存結果を再確認」を押してください。"); return false;
+    }
+    const request = pendingRequest.current ?? { signature, body: { ...body, requestId: body.requestId ?? crypto.randomUUID(), expectedRevision: body.expectedRevision ?? dataRef.current.revision } };
+    setPendingRequest(request);
+    savingRef.current = true; setBusy(true);
+    ++loadSequence.current;
+    try {
+      const response = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request.body) });
+      const json = await response.json() as { error?: string };
+      if (!response.ok) {
+        if (response.status < 500) { setPendingRequest(null); setRetryNeeded(false); }
+        if (response.status === 409) await load();
+        throw new Error(json.error || "保存できませんでした。");
+      }
+      setPendingRequest(null); setRetryNeeded(false);
+      const refreshed = await load();
+      if (refreshed && message) toast.success(message);
+      if (!refreshed) toast.warning("保存は完了しました。表示を更新するため再読み込みしてください。");
+      return true;
+    } catch (error) {
+      if (pendingRequest.current) setRetryNeeded(true);
+      toast.error(pendingRequest.current ? "通信が途切れたため保存結果を確認できません。『保存結果を再確認』で同じ操作を安全に確認できます。" : error instanceof Error ? error.message : "保存できませんでした。"); return false;
+    } finally { savingRef.current = false; setBusy(false); }
+  }, [load]);
   const postRef = useRef(post);
   useEffect(() => { dataRef.current = data; postRef.current = post; }, [data, post]);
   useEffect(() => {
@@ -159,6 +201,12 @@ export default function Home() {
     return () => lifecycle.abort();
   }, []);
 
+  const integrityIssues = data.lines.filter(line => {
+    const total=line.cases*line.units_per_case, accounted=line.received_units+line.cancelled_units;
+    return total<=0 || line.received_units<0 || line.cancelled_units<0 || accounted>total || (line.status==="sent" && accounted>=total) || (line.status==="closed" && accounted!==total);
+  });
+  const duplicateDrafts = data.lines.filter(line => line.status==="draft" && data.lines.some(other => other.status==="draft" && other.item_id===line.item_id && other.id<line.id));
+  const invalidStocks = data.items.filter(item => !Number.isSafeInteger(item.warehouse_units) || item.warehouse_units<0);
   const activeItems = data.items.filter((item) => item.active);
   const itemMap = useMemo(() => new Map(data.items.map((item) => [item.id, item])), [data.items]);
   const drafts = data.lines.filter((line) => line.status === "draft" && itemMap.has(line.item_id));
@@ -196,9 +244,9 @@ export default function Home() {
     groups.get(key)!.lines.push(line);
     return groups;
   }, new Map<string, { key: string; name: string; lines: Line[] }>()).values());
-  const visiblePending = pending.filter((line) => matchesSupplier(itemMap.get(line.item_id)!));
-  const visibleHistory = history.filter((line) => matchesSupplier(itemMap.get(line.item_id)!));
-  const visibleDeletedHistory = deletedHistory.filter((line) => matchesSupplier(itemMap.get(line.item_id)!));
+  const visiblePending = pending.filter((line) => matchesSupplier(historicalItem(line,itemMap.get(line.item_id)!)));
+  const visibleHistory = history.filter((line) => matchesSupplier(historicalItem(line,itemMap.get(line.item_id)!)));
+  const visibleDeletedHistory = deletedHistory.filter((line) => matchesSupplier(historicalItem(line,itemMap.get(line.item_id)!)));
   const visibleCandidates = candidates.filter(matchesSupplier);
   const visibleWarehouseItems = warehouseItems.filter(matchesSupplier);
   const visibleManualItems = visibleItems.filter((item) => !drafts.some((line) => line.item_id === item.id)
@@ -215,12 +263,12 @@ export default function Home() {
   void nowTick;
 
   function openQty(kind: "withdraw" | "setStock" | "receive", item: Item, line?: Line) {
-    setQty({ kind, item, line });
+    setQty({ kind, item, line, expectedRevision: data.revision });
     const initial = kind === "setStock" ? splitUnits(item.warehouse_units, item.units_per_case) : { cases: 0, loose: 0 };
     setQtyCases(initial.cases); setQtyLoose(initial.loose);
   }
   function openItem(item?: Item) {
-    setItemForm(item ? { id: item.id, name: item.name, supplierId: item.supplier_id, kind: item.kind, unitName: item.unit_name, unitsPerCase: item.units_per_case, reorderLineUnits: item.reorder_line_units, fixedOrderCases: item.fixed_order_cases, leadDays: item.lead_days, warehouseUnits: item.warehouse_units } : { ...blankItem, supplierId: supplierFilter !== "all" && supplierFilter !== "unassigned" ? Number(supplierFilter) : null });
+    setItemForm(item ? { expectedRevision: data.revision, id: item.id, name: item.name, supplierId: item.supplier_id, kind: item.kind, unitName: item.unit_name, unitsPerCase: item.units_per_case, reorderLineUnits: item.reorder_line_units, fixedOrderCases: item.fixed_order_cases, leadDays: item.lead_days, warehouseUnits: item.warehouse_units } : { ...blankItem, expectedRevision: data.revision, supplierId: supplierFilter !== "all" && supplierFilter !== "unassigned" ? Number(supplierFilter) : null });
   }
   function openSupplierEditor(supplier?: Supplier) {
     setSupplierEditId(supplier?.id ?? null);
@@ -234,7 +282,7 @@ export default function Home() {
   }
   async function saveQty() {
     if (!qty) return;
-    const ok = await post({ action: qty.kind, itemId: qty.item.id, id: qty.line?.id, cases: qtyCases, loose: qtyLoose }, qty.kind === "receive" ? "納品を記録しました。" : "倉庫在庫を更新しました。");
+    const ok = await post({ action: qty.kind, expectedRevision: qty.expectedRevision, itemId: qty.item.id, id: qty.line?.id, cases: qtyCases, loose: qtyLoose }, qty.kind === "receive" ? "納品を記録しました。" : "倉庫在庫を更新しました。");
     if (ok) setQty(null);
   }
   async function addCandidates(items: Item[]) {
@@ -253,8 +301,9 @@ export default function Home() {
     catch { toast.error("コピーできませんでした。"); }
   }
   async function confirmSent() {
-    const ok = await post({ action: "commitSend", ids: visibleDrafts.map((line) => line.id) }, "到着待ちに移しました。");
+    const ok = await post({ action: "commitSend", expectedRevision: sendRevision, ids: visibleDrafts.map((line) => line.id) }, "到着待ちに移しました。");
     if (ok) { setSendOpen(false); setMailOpened(false); navigateTo("到着待ち"); }
+    else if (!pendingRequest.current) { setMailOpened(false); setSendOpen(false); }
   }
 
   return <><SidebarProvider className="app-shell" data-page={view}>
@@ -267,6 +316,8 @@ export default function Home() {
     <main className="workspace">
       <header className="topbar"><div className="mobile-brand">STOCKROOM</div><div className="topbar-right"><span className="today">{dateToday}</span><button className="help-button" onClick={() => setTutorialOpen(true)} aria-label="使い方を開く"><CircleHelp size={18}/><span>使い方</span></button><div className="user-avatar">店</div></div></header>
       <div className="content">
+        {retryNeeded && <div className="error-box" role="alert"><p>前の操作の保存結果が未確認です。</p><button className="row-button" disabled={busy} onClick={() => { const p = pendingRequest.current; if (p) void post(JSON.parse(p.signature), "保存結果を確認しました。").then(ok => { if (ok) { setQty(null); setItemForm(null); setSendOpen(false); setMailOpened(false); window.dispatchEvent(new CustomEvent("stockroom:mutation-recovered", { detail: p.body })); } }); }}>保存結果を再確認</button></div>}
+        {loaded && (integrityIssues.length>0 || duplicateDrafts.length>0 || invalidStocks.length>0) && <div className="error-box" role="alert"><strong>以前の記録に確認が必要です</strong><p>発注の数量不整合 {integrityIssues.length}件・重複した発注候補 {duplicateDrafts.length}件・在庫の不整合 {invalidStocks.length}件。実在庫と発注内容を確認してください。</p>{duplicateDrafts.length>0 && <p>発注リストの重複行は不要な行を外してください。</p>}</div>}
         {loadError ? <div className="error-box"><strong>データを読み込めませんでした</strong><p>{loadError}</p><button className="row-button" onClick={() => void load()}>再読み込み</button></div> : !loaded ? <div className="loading-box">読み込み中…</div> : <>
           <div className="page-heading"><div><div className="eyebrow">{view === "ホーム" ? "OVERVIEW" : "STOCKROOM"}</div><h1>{view === "ホーム" ? "今日の在庫と発注" : view}</h1><p>{view === "ホーム" ? "発注候補と到着予定をまとめて確認できます。" : view === "発注リスト" ? "必要な品目を確認して、発注担当者へ送ります。" : view === "到着待ち" ? "到着目安と経過日数を確認できます。" : view === "倉庫在庫" ? "ケースとバラで倉庫の在庫を管理します。" : "商品の発注条件を設定します。"}</p></div>{view === "品目設定" && <button className="primary-button" onClick={() => openItem()}><Plus size={18}/>品目を追加</button>}</div>
           {view !== "ホーム" && <div className="supplier-switch" aria-label="発注元で切り替え"><div className="supplier-switch-label"><strong>発注元</strong><span>切り替えると、この画面の品目を絞り込めます</span>{supplierFilter !== "all" && supplierFilter !== "unassigned" && <button className="supplier-rename" onClick={() => openSupplierEditor(data.suppliers.find((supplier) => supplier.id === Number(supplierFilter)))}>選択中の名前を変更</button>}</div><div className="supplier-options"><button className={supplierFilter === "all" ? "selected" : ""} onClick={() => { setSupplierFilter("all"); setManualSelection(""); }}>すべて</button>{data.suppliers.map((supplier) => <button key={supplier.id} className={supplierFilter === String(supplier.id) ? "selected" : ""} onClick={() => { setSupplierFilter(String(supplier.id)); setManualSelection(""); }}>{supplier.name}</button>)}<button className={supplierFilter === "unassigned" ? "selected" : ""} onClick={() => { setSupplierFilter("unassigned"); setManualSelection(""); }}>未設定</button><button className="supplier-add" onClick={() => openSupplierEditor()}><Plus size={15}/>発注元を登録</button></div></div>}
@@ -288,7 +339,7 @@ export default function Home() {
                   {group.lines.map((line) => { const item = itemMap.get(line.item_id)!; return <div className="draft-row" key={line.id}><div className="item-icon blue"><Boxes size={19}/></div><div className="item-name"><strong>{item.name}</strong><span>{item.kind === "store" ? "店舗のみ" : "倉庫管理"} · 1ケース {line.units_per_case}{item.unit_name} · 到着目安 {item.lead_days}日</span></div><div className="case-control"><button aria-label={`${item.name}を1ケース減らす`} disabled={busy || line.cases <= 1} onClick={() => void post({ action: "draftUpdate", id: line.id, cases: line.cases - 1 })}>−</button><span>{line.cases} ケース</span><button aria-label={`${item.name}を1ケース増やす`} disabled={busy} onClick={() => void post({ action: "draftUpdate", id: line.id, cases: line.cases + 1 })}>＋</button></div><button className="ghost-icon" aria-label={`${item.name}を発注リストから外す`} onClick={() => void post({ action: "draftRemove", id: line.id }, "リストから外しました。")}><Trash2 size={17}/></button></div>; })}
                 </div>)}</div> : <Empty title="検索に一致する品目はありません" detail="検索語を変えるか、入力を消してください。" />}
               </>}
-              <div className="send-footer"><span>発注元：{selectedSupplierName} · 送信先：{recipient || "未設定"}</span><button className="primary-button" disabled={!visibleDrafts.length || busy} onClick={() => recipient ? setSendOpen(true) : setRecipientOpen(true)}><Mail size={17}/>{visibleDrafts.length}品目を確認して送る</button></div>
+              <div className="send-footer"><span>発注元：{selectedSupplierName} · 送信先：{recipient || "未設定"}</span><button className="primary-button" disabled={!visibleDrafts.length || busy} onClick={() => { setSendRevision(data.revision); recipient ? setSendOpen(true) : setRecipientOpen(true); }}><Mail size={17}/>{visibleDrafts.length}品目を確認して送る</button></div>
             </section>
             <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">WAREHOUSE</div><h2>在庫からの発注候補</h2></div>{visibleCandidates.length > 1 && <button className="row-button bulk-add-button" disabled={busy} onClick={() => void addCandidates(visibleCandidates)}>{visibleCandidates.length}品目を一括追加</button>}</div>{visibleCandidates.length ? <div className="item-list">{visibleCandidates.map((item) => <div className="item-row" key={item.id}><div className="item-icon amber"><Warehouse size={19}/></div><div className="item-name"><strong>{item.name} <em className="supplier-pill">{supplierNameFor(item)}</em></strong><span>倉庫在庫 {displayUnits(item.warehouse_units, item)} · 基準 {displayUnits(item.reorder_line_units, item)}</span></div><div className="item-meta"><span className="status neutral">基準を下回っています</span><small>いつも {item.fixed_order_cases}ケース発注</small></div><button className="row-button" disabled={busy} onClick={() => void post({ action: "draftAdd", itemId: item.id }, "発注リストに追加しました。")}>リストに追加</button></div>)}</div> : <Empty title="倉庫からの発注候補はありません" detail="設定した発注ラインを下回ると、ここに表示されます。" />}</section>
             <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">MANUAL ORDER</div><h2>手動で品目を追加</h2></div></div><div className="manual-add"><p>倉庫品は発注基準に達する前でも追加できます。店舗のみの品もここから選べます。</p><div className="manual-controls"><Select value={manualSelection} onValueChange={setManualSelection}><SelectTrigger className="select-wide"><SelectValue placeholder="品目を選択" /></SelectTrigger><SelectContent>{visibleManualItems.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}（{item.kind === "warehouse" ? "倉庫" : "店舗"}）</SelectItem>)}</SelectContent></Select><button className="row-button" disabled={!manualSelection || busy || !visibleManualItems.some((item) => item.id === Number(manualSelection))} onClick={async () => { if (await post({ action: "draftAdd", itemId: Number(manualSelection) }, "発注リストに追加しました。")) setManualSelection(""); }}>追加</button></div>{!visibleManualItems.length && <span className="helper-text">追加できる品目はありません。</span>}</div></section>
@@ -299,14 +350,14 @@ export default function Home() {
               <button role="tab" aria-selected={deliveryTab === "waiting"} className={deliveryTab === "waiting" ? "active" : ""} onClick={() => setDeliveryTab("waiting")}>到着待ち <span>{visiblePending.length}</span></button>
               <button role="tab" aria-selected={deliveryTab === "completed"} className={deliveryTab === "completed" ? "active" : ""} onClick={() => { setDeliveryTab("completed"); setDeletedHistoryVisible(false); }}>完了 <span>{visibleHistory.length}</span></button>
             </div>
-            {deliveryTab === "waiting" ? <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">PENDING DELIVERY</div><h2>到着待ち <span className="heading-count">{visiblePending.length}</span></h2></div></div>{visiblePending.length ? <div className="pending-list">{visiblePending.map((line) => { const item = itemMap.get(line.item_id)!; const status = pendingStatus(line); const orderUnit = { units_per_case: line.units_per_case, unit_name: item.unit_name }; return <div className={`pending-row ${status.tone}`} key={line.id}><div className="pending-main"><div className="item-icon blue"><PackageCheck size={20}/></div><div><strong>{item.name} <em className="supplier-pill">{supplierNameFor(item)}</em></strong><span>発注 {line.cases}ケース · 受取済み {displayUnits(line.received_units, orderUnit)} · 未着 {displayUnits(remaining(line), orderUnit)}</span></div></div><div className="pending-dates"><span className={`status ${status.tone}`}>{status.label}</span><small>送信 {dateLabel(line.sent_at)} · 目安 {line.due_date}</small>{(pendingCounts.get(line.item_id) ?? 0) > 1 && <small>同じ品目の別発注も到着待ちです</small>}<button className="history-link" onClick={() => setHistoryLine(line)}>履歴を見る</button></div><div className="pending-actions"><button className="row-button strong" onClick={() => openQty("receive", item, line)}>届いた分を登録</button><button className="subtle-button" onClick={() => setCancelLine(line)}>残りを取消</button>{line.received_units > 0 && <button className="subtle-button" disabled={busy} onClick={() => setUndoLine(line)}>受取を取り消す</button>}</div></div>; })}</div> : <Empty title="到着待ちはありません" detail="発注リストを送ると、到着目安をここで確認できます。" />}</section>
+            {deliveryTab === "waiting" ? <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">PENDING DELIVERY</div><h2>到着待ち <span className="heading-count">{visiblePending.length}</span></h2></div></div>{visiblePending.length ? <div className="pending-list">{visiblePending.map((line) => { const item = historicalItem(line, itemMap.get(line.item_id)!); const status = pendingStatus(line); const orderUnit = { units_per_case: line.units_per_case, unit_name: item.unit_name }; return <div className={`pending-row ${status.tone}`} key={line.id}><div className="pending-main"><div className="item-icon blue"><PackageCheck size={20}/></div><div><strong>{item.name} <em className="supplier-pill">{line.supplier_name ?? supplierNameFor(item)}</em></strong><span>発注 {line.cases}ケース · 受取済み {displayUnits(line.received_units, orderUnit)} · 未着 {displayUnits(remaining(line), orderUnit)}</span></div></div><div className="pending-dates"><span className={`status ${status.tone}`}>{status.label}</span><small>送信 {dateLabel(line.sent_at)} · 目安 {line.due_date}</small>{(pendingCounts.get(line.item_id) ?? 0) > 1 && <small>同じ品目の別発注も到着待ちです</small>}<button className="history-link" onClick={() => setHistoryLine(line)}>履歴を見る</button></div><div className="pending-actions"><button className="row-button strong" onClick={() => openQty("receive", item, line)}>届いた分を登録</button><button className="subtle-button" onClick={() => setCancelLine(line)}>残りを取消</button>{line.received_units > 0 && <button className="subtle-button" disabled={busy} onClick={() => setUndoLine(line)}>受取を取り消す</button>}</div></div>; })}</div> : <Empty title="到着待ちはありません" detail="発注リストを送ると、到着目安をここで確認できます。" />}</section>
             : <section className="panel section-panel">
               <div className="panel-heading completed-heading"><div><div className="section-kicker">COMPLETED</div><h2>{deletedHistoryVisible ? "削除済みの履歴" : "完了した発注"} <span className="heading-count">{deletedHistoryVisible ? visibleDeletedHistory.length : visibleHistory.length}</span></h2><p className="field-note">全数受取または残数取消から14日後、受取履歴を含めて自動削除されます。</p></div><div className="completed-toolbar">{!deletedHistoryVisible && visibleHistory.length > 0 && <button className="row-button" disabled={busy} onClick={() => setBulkDeleteLines(visibleHistory)}>表示中の履歴を一括削除</button>}{(visibleDeletedHistory.length > 0 || deletedHistoryVisible) && <button className="row-button" onClick={() => setDeletedHistoryVisible((value) => !value)}>{deletedHistoryVisible ? "完了履歴に戻る" : `削除済みを見る（${visibleDeletedHistory.length}）`}</button>}</div></div>
-              {(deletedHistoryVisible ? visibleDeletedHistory : visibleHistory).length ? <div className="item-list">{(deletedHistoryVisible ? visibleDeletedHistory : visibleHistory).map((line) => { const item = itemMap.get(line.item_id)!; return <CompletedHistoryRow key={line.id} line={line} item={item} supplierName={supplierNameFor(item)} busy={busy} deleted={deletedHistoryVisible} onHistory={() => setHistoryLine(line)} onRestore={() => setRestoreLine(line)} onDelete={() => setDeleteLine(line)} onShow={() => void post({ action: "showCompleted", id: line.id }, "完了履歴に戻しました。")}/>; })}</div> : <Empty title={deletedHistoryVisible ? "削除済みの履歴はありません" : "完了した発注はありません"} detail={deletedHistoryVisible ? "削除した履歴はここから戻せます。" : "納品の登録や残数の取消をすると、ここに残ります。"} />}
+              {(deletedHistoryVisible ? visibleDeletedHistory : visibleHistory).length ? <div className="item-list">{(deletedHistoryVisible ? visibleDeletedHistory : visibleHistory).map((line) => { const item = historicalItem(line, itemMap.get(line.item_id)!); return <CompletedHistoryRow key={line.id} line={line} item={item} supplierName={line.supplier_name ?? supplierNameFor(item)} busy={busy} deleted={deletedHistoryVisible} onHistory={() => setHistoryLine(line)} onRestore={() => setRestoreLine(line)} onDelete={() => setDeleteLine(line)} onShow={() => void post({ action: "showCompleted", id: line.id }, "完了履歴に戻しました。")}/>; })}</div> : <Empty title={deletedHistoryVisible ? "削除済みの履歴はありません" : "完了した発注はありません"} detail={deletedHistoryVisible ? "削除した履歴はここから戻せます。" : "納品の登録や残数の取消をすると、ここに残ります。"} />}
             </section>}
           </>}
 
-          {view === "倉庫在庫" && <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">WAREHOUSE STOCK</div><h2>倉庫在庫 <span className="heading-count">{visibleWarehouseItems.length}</span></h2></div><button className="row-button print-button" onClick={printInventoryReport}><Printer size={16}/>全品目をA4印刷</button></div>{visibleWarehouseItems.length ? <div className="item-list">{visibleWarehouseItems.map((item) => <div className={`item-row stock-row ${expandedStockId === item.id ? "expanded" : ""}`} key={item.id}><div className="item-icon blue"><Warehouse size={19}/></div><div className="item-name"><strong>{item.name} <em className="supplier-pill">{supplierNameFor(item)}</em></strong><span>1ケース {item.units_per_case}{item.unit_name}</span></div><div className="stock-amount">{displayUnits(item.warehouse_units, item)}</div><button className="stock-toggle" aria-expanded={expandedStockId === item.id} aria-label={`${item.name}の操作を表示`} onClick={() => setExpandedStockId(expandedStockId === item.id ? null : item.id)}>操作</button><div className="stock-actions"><button className="row-button strong" onClick={() => openQty("withdraw", item)}>持ち出す</button><button className="subtle-button" onClick={() => openQty("setStock", item)}>実数に合わせる</button></div></div>)}</div> : <Empty title="倉庫管理品はまだありません" detail="品目を追加して、ケースの入数と初期在庫を設定してください。" />}</section>}
+          {view === "倉庫在庫" && <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">WAREHOUSE STOCK</div><h2>倉庫在庫 <span className="heading-count">{visibleWarehouseItems.length}</span></h2></div><div className="warehouse-header-actions"><VoiceWithdraw items={activeItems.filter(item => item.kind === "warehouse")} suppliers={data.suppliers} busy={busy} post={post}/><button className="row-button print-button" onClick={printInventoryReport}><Printer size={16}/>全品目をA4印刷</button></div></div>{visibleWarehouseItems.length ? <div className="item-list">{visibleWarehouseItems.map((item) => <div className={`item-row stock-row ${expandedStockId === item.id ? "expanded" : ""}`} key={item.id}><div className="item-icon blue"><Warehouse size={19}/></div><div className="item-name"><strong>{item.name} <em className="supplier-pill">{supplierNameFor(item)}</em></strong><span>1ケース {item.units_per_case}{item.unit_name}</span></div><div className="stock-amount">{displayUnits(item.warehouse_units, item)}</div><button className="stock-toggle" aria-expanded={expandedStockId === item.id} aria-label={`${item.name}の操作を表示`} onClick={() => setExpandedStockId(expandedStockId === item.id ? null : item.id)}>操作</button><div className="stock-actions"><button className="row-button strong" onClick={() => openQty("withdraw", item)}>持ち出す</button><button className="subtle-button" onClick={() => openQty("setStock", item)}>実数に合わせる</button></div></div>)}</div> : <Empty title="倉庫管理品はまだありません" detail="品目を追加して、ケースの入数と初期在庫を設定してください。" />}</section>}
 
           {view === "品目設定" && <section className="panel section-panel"><div className="panel-heading"><div><div className="section-kicker">ITEM SETTINGS</div><h2>登録品目 <span className="heading-count">{visibleItems.length}</span></h2></div><button className="text-button" onClick={() => setRecipientOpen(true)}><Mail size={16}/>送信先を設定</button></div>{visibleItems.length ? <div className="item-list">{visibleItems.map((item) => <div className="item-row setting-row" key={item.id}><div className={`item-icon ${item.kind === "warehouse" ? "blue" : "violet"}`}>{item.kind === "warehouse" ? <Warehouse size={19}/> : <Boxes size={19}/>}</div><div className="item-name"><strong>{item.name} <em className="supplier-pill">{supplierNameFor(item)}</em></strong><span>{item.kind === "warehouse" ? `倉庫管理 · 発注ライン ${displayUnits(item.reorder_line_units, item)}` : "店舗のみ · 目視で判断"}</span></div><div className="setting-meta">毎回 {item.fixed_order_cases}ケース · 約{item.lead_days}日</div><button className="row-button" onClick={() => openItem(item)}>編集</button><button className="ghost-icon" aria-label={`${item.name}を登録から外す`} onClick={() => setArchiveItem(item)}><Trash2 size={17}/></button></div>)}</div> : <Empty title={supplierFilter === "all" ? "品目はまだ登録されていません" : `${selectedSupplierName}の品目はありません`} detail="品目を追加するか、既存の品目の発注元を設定してください。" />}</section>}
         </>}
@@ -327,10 +378,10 @@ export default function Home() {
 
     <Dialog open={sendOpen} onOpenChange={(open) => { setSendOpen(open); if (!open) setMailOpened(false); }}><DialogContent className="form-dialog"><DialogHeader><DialogTitle>発注依頼を確認</DialogTitle><DialogDescription>送信先：{recipient}</DialogDescription></DialogHeader><div className="email-preview"><strong>{emailSubject}</strong><pre>{emailBody}</pre></div><div className="send-steps"><button type="button" className="row-button" onClick={() => void copyMail()}><Copy size={16}/>内容をコピー</button><a className="primary-button" href={mailto} onClick={() => setMailOpened(true)}><Mail size={17}/>メールアプリで送る</a></div>{mailOpened && <div className="confirm-send"><p>メールアプリで送信できたら、到着待ちに記録してください。</p><button className="primary-button" disabled={busy} onClick={() => void confirmSent()}><Check size={17}/>送信したので記録する</button></div>}</DialogContent></Dialog>
 
-    <AlertDialog open={!!cancelLine} onOpenChange={(open) => !open && setCancelLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>残りの注文を取り消しますか？</AlertDialogTitle><AlertDialogDescription>{cancelLine && itemMap.has(cancelLine.item_id) ? `${itemMap.get(cancelLine.item_id)!.name}の残り ${displayUnits(remaining(cancelLine), itemMap.get(cancelLine.item_id)!)}を到着待ちから外します。受取済みの記録は残ります。担当者への通知は送りません。` : ""}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>戻る</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (cancelLine) void post({ action: "cancelRemaining", id: cancelLine.id }, "残数を取り消しました。"); setCancelLine(null); }}>残りを取り消す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-    <AlertDialog open={!!undoLine} onOpenChange={(open) => !open && setUndoLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>受取記録を取り消しますか？</AlertDialogTitle><AlertDialogDescription>{undoLine && itemMap.has(undoLine.item_id) ? `${itemMap.get(undoLine.item_id)!.name}で登録した受取 ${displayUnits(undoLine.received_units, { units_per_case: undoLine.units_per_case, unit_name: itemMap.get(undoLine.item_id)!.unit_name })}をすべて取り消し、発注した全数を未着に戻します。倉庫管理品は受取分を倉庫在庫から差し引きます（在庫は0未満になりません）。` : ""}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={() => { const line = undoLine; setUndoLine(null); if (line) void post({ action: "undoReceipts", id: line.id }, "受取記録を取り消しました。"); }}>受取を取り消す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-    <Dialog open={!!historyLine} onOpenChange={(open) => !open && setHistoryLine(null)}><DialogContent className="small-dialog"><DialogHeader><DialogTitle>受取・修正履歴</DialogTitle><DialogDescription>{historyLine && itemMap.has(historyLine.item_id) ? `${itemMap.get(historyLine.item_id)!.name} · 発注 ${historyLine.cases}ケース` : ""}</DialogDescription></DialogHeader><div className="order-history">{historyLine && itemMap.has(historyLine.item_id) && historyLineEvents.length ? historyLineEvents.map((event) => { const item = itemMap.get(historyLine.item_id)!; return <div className="order-history-row" key={event.id}><time>{dateTimeLabel(event.created_at)}</time><strong>{orderEventText(event, historyLine, item)}</strong>{event.warehouse_delta !== 0 && <small>倉庫在庫 {event.warehouse_delta > 0 ? "+" : "−"}{displayUnits(Math.abs(event.warehouse_delta), item)}</small>}</div>; }) : <p className="history-empty">この機能を追加する前の操作は履歴に残っていません。</p>}</div><DialogFooter><button className="row-button" onClick={() => setHistoryLine(null)}>閉じる</button></DialogFooter></DialogContent></Dialog>
-    <AlertDialog open={!!restoreLine} onOpenChange={(open) => !open && setRestoreLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>到着待ちに戻しますか？</AlertDialogTitle><AlertDialogDescription>この発注の受取と残数取消の記録をすべて取り消し、発注した全数を未着に戻します。発注数は変わりません。倉庫管理品は受取済み数量を倉庫在庫から差し引きます（在庫は0未満になりません）。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={() => { const line = restoreLine; setRestoreLine(null); if (line) void post({ action: "restoreCompletion", id: line.id }, "到着待ちに戻しました。").then((ok) => { if (ok) setDeliveryTab("waiting"); }); }}>到着待ちへ戻す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={!!cancelLine} onOpenChange={(open) => !open && setCancelLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>残りの注文を取り消しますか？</AlertDialogTitle><AlertDialogDescription>{cancelLine && itemMap.has(cancelLine.item_id) ? `${itemMap.get(cancelLine.item_id)!.name}の残り ${displayUnits(remaining(cancelLine), { units_per_case: cancelLine.units_per_case, unit_name: cancelLine.unit_name_at_order ?? itemMap.get(cancelLine.item_id)!.unit_name })}を到着待ちから外します。受取済みの記録は残ります。担当者への通知は送りません。` : ""}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>戻る</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (cancelLine) void post({ action: "cancelRemaining", id: cancelLine.id }, "残数を取り消しました。"); setCancelLine(null); }}>残りを取り消す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={!!undoLine} onOpenChange={(open) => !open && setUndoLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>受取記録を取り消しますか？</AlertDialogTitle><AlertDialogDescription>{undoLine && itemMap.has(undoLine.item_id) ? `${itemMap.get(undoLine.item_id)!.name}で登録した受取 ${displayUnits(undoLine.received_units, { units_per_case: undoLine.units_per_case, unit_name: itemMap.get(undoLine.item_id)!.unit_name })}をすべて取り消し、発注した全数を未着に戻します。倉庫管理品は受取分を倉庫在庫から差し引きます（受取後に在庫が変わっている場合は取り消せません）。` : ""}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={() => { const line = undoLine; setUndoLine(null); if (line) void post({ action: "undoReceipts", id: line.id }, "受取記録を取り消しました。"); }}>受取を取り消す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <Dialog open={!!historyLine} onOpenChange={(open) => !open && setHistoryLine(null)}><DialogContent className="small-dialog"><DialogHeader><DialogTitle>受取・修正履歴</DialogTitle><DialogDescription>{historyLine && itemMap.has(historyLine.item_id) ? `${historyLine.item_name ?? itemMap.get(historyLine.item_id)!.name} · 発注 ${historyLine.cases}ケース` : ""}</DialogDescription></DialogHeader><div className="order-history">{historyLine && itemMap.has(historyLine.item_id) && historyLineEvents.length ? historyLineEvents.map((event) => { const item = historicalItem(historyLine,itemMap.get(historyLine.item_id)!); return <div className="order-history-row" key={event.id}><time>{dateTimeLabel(event.created_at)}</time><strong>{orderEventText(event, historyLine, item)}</strong>{event.warehouse_delta !== 0 && <small>倉庫在庫 {event.warehouse_delta > 0 ? "+" : "−"}{displayUnits(Math.abs(event.warehouse_delta), item)}</small>}</div>; }) : <p className="history-empty">この機能を追加する前の操作は履歴に残っていません。</p>}</div><DialogFooter><button className="row-button" onClick={() => setHistoryLine(null)}>閉じる</button></DialogFooter></DialogContent></Dialog>
+    <AlertDialog open={!!restoreLine} onOpenChange={(open) => !open && setRestoreLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>到着待ちに戻しますか？</AlertDialogTitle><AlertDialogDescription>この発注の受取と残数取消の記録をすべて取り消し、発注した全数を未着に戻します。発注数は変わりません。倉庫管理品は受取済み数量を倉庫在庫から差し引きます（受取後に在庫が変わっている場合は取り消せません）。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={() => { const line = restoreLine; setRestoreLine(null); if (line) void post({ action: "restoreCompletion", id: line.id }, "到着待ちに戻しました。").then((ok) => { if (ok) setDeliveryTab("waiting"); }); }}>到着待ちへ戻す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={!!deleteLine} onOpenChange={(open) => !open && setDeleteLine(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>この完了履歴を削除しますか？</AlertDialogTitle><AlertDialogDescription>{deleteLine && itemMap.has(deleteLine.item_id) ? `${itemMap.get(deleteLine.item_id)!.name} · ${deleteLine.cases}ケース · 発注日 ${dateLabel(deleteLine.sent_at)} を完了一覧から外します。在庫数は変わりません。完了から14日以内は削除済み一覧から戻せます。` : ""}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={busy} onClick={() => { const line = deleteLine; setDeleteLine(null); if (line) void post({ action: "hideCompleted", id: line.id }, "完了履歴を削除しました。"); }}>履歴を削除</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={!!bulkDeleteLines} onOpenChange={(open) => !open && setBulkDeleteLines(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>完了履歴をまとめて削除しますか？</AlertDialogTitle><AlertDialogDescription>表示中の完了履歴 {bulkDeleteLines?.length ?? 0}件を一覧から外します。到着待ちや発注リスト、在庫数は変わりません。完了から14日以内は「削除済み」から戻せます。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>やめる</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={busy} onClick={() => { const lines = bulkDeleteLines; setBulkDeleteLines(null); if (lines?.length) void post({ action: "bulkHideCompleted", ids: lines.map((line) => line.id) }, "完了履歴をまとめて削除しました。"); }}>まとめて削除</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <AlertDialog open={!!archiveItem} onOpenChange={(open) => !open && setArchiveItem(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>品目を登録から外しますか？</AlertDialogTitle><AlertDialogDescription>{archiveItem?.name}を一覧から外します。過去の発注記録は残ります。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>戻る</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (archiveItem) void post({ action: "archiveItem", id: archiveItem.id }, "品目を登録から外しました。"); setArchiveItem(null); }}>登録から外す</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>

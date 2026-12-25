@@ -68,7 +68,7 @@ export function PrintReport({ items, lines, suppliers, printedAt }: { items: Ite
       <tbody>{group.items.sort((a, b) => a.name.localeCompare(b.name, "ja")).map((item) => {
         const latest = latestByItem.get(item.id);
         const statuses = activeByItem.get(item.id) ?? (latest ? [latest] : []);
-        return <tr className="print-item-row" key={item.id}><td>{item.name}</td><td>{item.fixed_order_cases}ケース</td><td>{item.kind === "warehouse" ? stockQuantity(item) : "対象外"}</td><td>{latest ? `${latest.cases}ケース · ${shortDate(latest.sent_at)}` : "—"}</td><td>{statuses.length ? statuses.map((line) => <span className={`print-status ${orderTone(line)}`} key={line.id}>{orderStatus(line)}{line.status !== "closed" && <small>{line.cases}ケース{line.status === "sent" ? ` · ${shortDate(line.sent_at)}` : ""}</small>}</span>) : <span className="print-status cancelled">発注履歴なし</span>}</td></tr>;
+        return <tr className="print-item-row" key={item.id}><td>{item.name}</td><td>{item.fixed_order_cases}ケース</td><td>{item.kind === "warehouse" ? stockQuantity(item) : "対象外"}</td><td>{latest ? `${latest.cases}ケース · ${shortDate(latest.sent_at)}` : "—"}</td><td>{statuses.length ? statuses.map((line) => <span className={`print-status ${orderTone(line)}`} key={line.id}>{orderStatus(line)}{line.status !== "closed" && <small>{line.cases}ケース{line.status === "sent" ? ` · ${shortDate(line.sent_at)}` : ""}</small>}</span>) : <span className="print-status cancelled">保存中の履歴なし</span>}</td></tr>;
       })}</tbody>
     </table>)}
     {!groups.length && <p>印刷する品目はありません。</p>}
