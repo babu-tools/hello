@@ -140,10 +140,22 @@ async function page(name){
  }
  await viewport(390,844);
  await page('baccarat-cut-gpt.html');
- assert(await js('!el("coverView").hidden&&wrap.inert'),'white on launch');
- await tapPoint(120,100);
- assert(await js('!el("coverView").hidden'),'outside the corner stays white');
- await tap('#hideZone');
+ const keys=async seq=>{for(const key of seq)await tap('[data-key="'+key+'"]')};
+ const desk=async value=>assert.deepEqual(await data('[calculator.hidden,cover.hidden,hideZone.hidden,wrap.inert,el("answer").textContent]'),[false,true,true,true,value]);
+ const white=async()=>assert.deepEqual(await data('[calculator.hidden,cover.hidden,hideZone.hidden,wrap.inert]'),[true,false,false,true]);
+ await desk('0');await tapPoint(386,4);await desk('0');
+ const digitY=()=>js(`document.querySelector('[data-key="5"]').getBoundingClientRect().top`);
+ const startY=await digitY();
+ await keys('999999999999');await desk('999,999,999,999');assert.equal(await digitY(),startY);
+ await tap('[data-key="AC"]');
+ await keys('10=');await desk('10');await tap('[data-key="AC"]');
+ await keys('7+3=');await white();
+ await tapPoint(120,100);await desk('0');
+ await keys('20/2=');await white();await tap('#hideZone');
+ await put([400,610,1000,1000]);await advice('端数 $100','席3 or 席4');
+ await tap('#hideZone');await white();await tapPoint(195,770);await desk('0');
+ await keys('5*2=');await white();await tapPoint(386,6);
+ await advice('端数 $100','席3 or 席4');await put([]);
  await coverRoundTrip(3,3);
  await tap('#helpBtn');await js('scrollTo(0,280)');await delay(40);
  await coverRoundTrip(62,62);await js('scrollTo(0,0)');await delay(40);await tap('#helpBtn');
@@ -289,6 +301,18 @@ async function page(name){
    await coverRoundTrip(62,62,top);
    await tap(amount(8));await viewport(w,430);await layoutCheck();
    await tap('#finishEntry');await viewport(w,h);await layoutCheck();
+ }
+ await js("document.documentElement.style.removeProperty('--safe-top');document.documentElement.style.removeProperty('--safe-bottom')");
+ await tap('#hideZone');await white();await tapPoint(40,120);await desk('0');
+ for(const [w,h] of [[320,568],[375,667],[430,932],[844,390],[568,320]]){
+   await viewport(w,h);
+   assert(await js(`[...calculator.querySelectorAll('button')].every(b=>{
+     const r=b.getBoundingClientRect();
+     return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   })`),'all calculator keys reachable '+w+'x'+h);
+   await keys('12-2=');await white();await tapPoint(w-6,6);
+   assert(await js('!wrap.inert&&calculator.hidden'));
+   await tapPoint(w-6,6);await white();await tapPoint(w/2,h/2);await desk('0');
  }
  console.log('✅ Chrome',touches,'taps, 5 screen pairs, transparent cover, vertical order, scrolling, sequential input, skipping, replacement, clearing, undo, switching, read-only remainders and validation');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="検索">
+<meta name="apple-mobile-web-app-title" content="電卓">
 <link rel="apple-touch-icon" href="icon.png">
-<title>検索</title>
+<title>電卓</title>
 <style>
 :root {
   color-scheme:dark;
@@ -21,7 +21,7 @@
 body{margin:0;padding:24px 24px calc(36px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-variant-numeric:tabular-nums}
 .wrap{max-width:1120px;margin:auto}
 body.covered{background:white}
-#coverView{position:fixed;inset:0;background:white;z-index:1000}
+#coverView{position:fixed;inset:0;background:white;z-index:1000;width:100%;height:100%;padding:0;border:0;border-radius:0;appearance:none;-webkit-tap-highlight-color:transparent}
 /* One transparent corner stays reachable above the cover and the keyboard. */
 #hideZone{
   position:fixed;right:0;top:var(--offset,0px);z-index:1001;
@@ -423,13 +423,76 @@ th:first-child{width:44px}
   .input-total{font-size:20px}
   .rtable{font-size:12px}
 }
+body.calculator-open{background:#000;overflow:hidden}
+#calculator{
+  position:fixed;inset:0;z-index:1002;background:#000;color:white;overflow:auto;
+  display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none
+}
+.desk{width:min(100%,404px,56dvh);min-width:min(264px,100%);container-type:inline-size}
+.readout{padding:0 3% 5%;text-align:right;line-height:1.15}
+#formula{color:#a5a5aa;font-size:6cqw;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+#answer{display:flex;align-items:center;justify-content:flex-end;height:26.4cqw;width:100%;font-size:22cqw;letter-spacing:-.045em;font-weight:300;white-space:nowrap;line-height:1.2}
+.digits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3cqw}
+#calculator button{
+  display:grid;place-items:center;border:0;border-radius:50%;padding:0;background:#333335;
+  font-size:10cqw;line-height:1;font-weight:400;aspect-ratio:1;min-height:0;
+  -webkit-tap-highlight-color:transparent;transition:background-color .12s
+}
+#calculator .utility{background:#a6a6a8;color:#070708;font-size:8cqw;font-weight:500}
+#calculator .operator{background:#ff9500;font-size:12cqw}
+#calculator .operator.chosen{color:#f58b00;background:white}
+#calculator [data-key="0"]{grid-column:span 2;aspect-ratio:auto;border-radius:20cqw;justify-items:start;padding-left:8cqw}
+#calculator button:active{background:#777;transition:none}
+#calculator .operator:active{background:#ffca82}
+#calculator .utility:active{background:#ddd}
+#calculator #eraseDigit{width:12cqw;aspect-ratio:1;background:transparent;color:#bcbcc0}
+#eraseDigit svg{width:7cqw}
+.formula-row{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+@media(max-width:600px) and (orientation:portrait){
+  #calculator{align-items:end;padding-bottom:max(5dvh,env(safe-area-inset-bottom))}
+}
+@media(max-height:510px) and (min-width:500px){
+  .desk{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:4%;width:min(100%,136dvh,680px)}
+  .digits{container-type:inline-size;gap:1.5cqw}
+  .readout{container-type:inline-size;padding:0;min-width:0}
+  #calculator button{font-size:min(9cqw,7dvh)}
+  #calculator .operator{font-size:min(11cqw,8dvh)}
+  #calculator .utility{font-size:min(8cqw,6dvh)}
+}
 </style>
 </head>
-<body class="covered">
-<div id="coverView"></div><button id="hideZone" aria-label="計算画面を表示"></button>
+<body class="calculator-open">
+<section id="calculator" aria-label="電卓">
+  <div class="desk">
+    <div class="readout">
+      <div class="formula-row">
+        <button id="eraseDigit" data-key="Backspace" aria-label="1桁消す"><svg viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2H24Q27 2 27 5V17Q27 20 24 20H10L1 11Z"/><path d="M13 7L21 15M21 7L13 15"/></svg></button>
+        <div id="formula"></div>
+      </div>
+      <output id="answer" aria-label="表示">0</output>
+    </div>
+    <div class="digits">
+      <button class="utility" data-key="AC">AC</button>
+      <button class="utility" data-key="sign" aria-label="符号を反転">±</button>
+      <button class="utility" data-key="%">%</button>
+      <button class="operator" data-key="/">÷</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button class="operator" data-key="*">×</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button class="operator" data-key="-">−</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button class="operator" data-key="+">+</button>
+      <button data-key="0">0</button><button data-key=".">.</button>
+      <button class="operator" data-key="=">=</button>
+    </div>
+  </div>
+</section>
+<button id="coverView" aria-label="電卓に戻る" hidden></button><button id="hideZone" aria-label="計算画面を表示" hidden></button>
 <div class="wrap on-calc" inert>
 <header class="topbar">
-  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.9.1</span></h1></div></div>
+  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.10</span></h1></div></div>
   <div class="header-actions"><button id="helpBtn">使い方</button></div>
 </header>
 <main id="calcView">
@@ -516,7 +579,7 @@ th:first-child{width:44px}
   <p>上限$3,000、最低保証$300で、$400、$600が3席、$1,800なら、順に$100、各$100、$600です。最後が$1,700なら、$400の席は$0です。黄色い端数を引き受ける有志の分には率の制限はありません。</p>
   <p><b>$10単位</b>　$100チップの分割を許し、同額は同じカット、異なる額はカット率の順序も必ず守ります。上限に届かない場合は余りを表示します。</p>
   <h3>操作のヒント</h3>
-  <p>入力表の席番号でその席を消せます。1席の消去と全消去は直後に「元に戻す」で取り消せます。画面の右上隅をタップすると白い画面に切り替わります。もう一度同じ場所をタップすると元の画面に戻ります。</p>
+  <p>入力表の席番号でその席を消せます。1席の消去と全消去は直後に「元に戻す」で取り消せます。画面の右上隅をタップすると白い画面に切り替わります。もう一度同じ場所をタップすると元の画面に戻ります。白い画面の右上以外をタップすると電卓に戻ります。電卓で計算して「＝」で答えが10になると白い画面が開きます。</p>
 </div></section>
 <section id="settingsView" hidden><div class="card">
   <div class="step">TABLE SETTINGS</div><h2>卓の設定</h2>
@@ -526,7 +589,7 @@ th:first-child{width:44px}
   <div id="settingsError" class="errors" role="alert"></div>
   <div class="settings-actions"><button id="settingsCancel">変更を破棄</button><button class="calc" id="settingsApply">この設定で計算</button></div>
 </div></section>
-<footer class="footer">GPT版 v2.9.1 · この端末だけで計算します</footer>
+<footer class="footer">GPT版 v2.10 · この端末だけで計算します</footer>
 </div>
 <script>
 const SEATS = 8;
@@ -2066,17 +2129,120 @@ function setView(target){
   fitViewport();
 }
 el('helpBtn').addEventListener('click',()=>setView(currentView==='calc'?'help':'calc'));
-const hideZone=el('hideZone');
-function setCovered(v){
-  if(v)finishEntry();
-  el('coverView').hidden=!v;
-  document.body.classList.toggle('covered',v);
-  wrap.inert=v;
-  hideZone.setAttribute('aria-label',v?'計算画面を表示':'計算画面を隠す');
-  if(!v)fitViewport();
+const hideZone=el('hideZone'),cover=el('coverView'),calculator=el('calculator');
+function showScreen(screen){
+  const white=screen==='white', desk=screen==='desk';
+  if(screen!=='cut')finishEntry();
+  cover.hidden=!white;
+  calculator.hidden=!desk;
+  hideZone.hidden=desk;
+  document.body.classList.toggle('covered',white);
+  document.body.classList.toggle('calculator-open',desk);
+  wrap.inert=screen!=='cut';
+  hideZone.setAttribute('aria-label',white?'計算画面を表示':'計算画面を隠す');
+  if(screen==='cut')fitViewport();
 }
-hideZone.addEventListener('click',()=>setCovered(el('coverView').hidden));
+hideZone.addEventListener('click',()=>showScreen(cover.hidden?'white':'cut'));
 
+// Store fractions exactly: a rounded display of 10 must not open the cover.
+function setupCalculator(){
+  const answer=el('answer'),formula=el('formula');
+  const symbols={'+':'+','-':'−','*':'×','/':'÷'};
+  const buttons=[...calculator.querySelectorAll('.operator')];
+  function fraction(n,d=1n){
+    if(!d)throw new RangeError('division by zero');
+    if(d<0n){n=-n;d=-d;}
+    let a=n<0n?-n:n,b=d;
+    while(b)[a,b]=[b,a%b];
+    n/=a;d/=a;
+    if(n.toString().length>150||d.toString().length>150)throw new RangeError('overflow');
+    return {n,d};
+  }
+  function parse(s){
+    const [whole,dec='']=s.split('.');
+    return fraction(BigInt(whole+dec),10n**BigInt(dec.length));
+  }
+  function apply(a,op,b){
+    if(op==='+')return fraction(a.n*b.d+b.n*a.d,a.d*b.d);
+    if(op==='-')return fraction(a.n*b.d-b.n*a.d,a.d*b.d);
+    if(op==='*')return fraction(a.n*b.n,a.d*b.d);
+    return fraction(a.n*b.d,a.d*b.n);
+  }
+  const format=x=>String(Number((Number(x.n)/Number(x.d)).toPrecision(12)));
+  let entry,value,left,op,repeat,error;
+  function reset(){
+    entry='0';value=fraction(0n);left=op=repeat=null;error=false;formula.textContent='';
+  }
+  function render(){
+    const raw=error?'エラー':entry??format(value);
+    const display=raw.includes('e')?raw:raw.replace(/^-?\d+/,s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,','));
+    formula.style.fontSize=Math.min(6,122/Math.max(1,formula.textContent.length))+'cqw';
+    answer.textContent=display.replace(/-/g,'−');
+    answer.style.fontSize=Math.min(22,158/display.length)+'cqw';
+    for(const b of buttons)b.classList.toggle('chosen',op===b.dataset.key&&entry===null&&left===value);
+  }
+  function press(k){
+    if(k==='AC'){reset();return;}
+    if(error){
+      if(!/^[0-9.]$/.test(k))return;
+      reset();
+    }
+    const waiting=op&&entry===null&&left===value;
+    if(/^[0-9.]$/.test(k)){
+      if(entry===null){entry='0';if(!op)formula.textContent='';}
+      repeat=null;
+      if(k==='.'){if(!entry.includes('.'))entry+='.';}
+      else if(entry.replace(/\D/g,'').length<12)entry=entry.replace(/^(-?)0$/,'$1')+k;
+      value=parse(entry);
+    }else if(k==='Backspace'){
+      if(entry===null)return;
+      entry=entry.slice(0,-1);
+      if(!entry||entry==='-')entry='0';
+      value=parse(entry);
+    }else if(k==='sign'||k==='%'){
+      repeat=null;
+      if(!op)formula.textContent='';
+      if(k==='sign'){
+        if(waiting)entry='0';
+        if(entry!==null){
+          entry=entry.startsWith('-')?entry.slice(1):'-'+entry;
+          value=parse(entry);
+        }else value=fraction(-value.n,value.d);
+      }else{
+        value=fraction(value.n,value.d*100n);
+        if(op==='+'||op==='-')value=apply(left,'*',value);
+        entry=null;
+      }
+    }else if(Object.hasOwn(symbols,k)){
+      if(op&&!waiting)value=apply(left,op,value);
+      left=value;op=k;entry=repeat=null;
+      formula.textContent=format(left)+' '+symbols[k];
+    }else if(k==='='&&(op||repeat)){
+      if(op)repeat={op,right:value};
+      const start=op?left:value;
+      formula.textContent=format(start)+' '+symbols[repeat.op]+' '+format(repeat.right)+' =';
+      value=apply(start,repeat.op,repeat.right);
+      left=op=entry=null;
+      if(value.n===10n*value.d){reset();showScreen('white');}
+    }
+  }
+  function key(k){
+    try{press(k);}catch(e){if(!(e instanceof RangeError))throw e;reset();error=true;}
+    render();
+  }
+  calculator.addEventListener('click',e=>{
+    const b=e.target.closest('[data-key]');
+    if(b)key(b.dataset.key);
+  });
+  document.addEventListener('keydown',e=>{
+    if(calculator.hidden||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+    const k=e.key==='Enter'?'=':e.key==='Escape'||e.key==='Delete'?'AC':e.key;
+    if(!/^[0-9.+*/%=-]$/.test(k)&&k!=='AC'&&k!=='Backspace')return;
+    e.preventDefault();key(k);
+  });
+  cover.addEventListener('click',()=>{reset();render();showScreen('desk');});
+  reset();render();
+}
 function applyActive(){
   const p=presets[activeIdx];
   currentBetScale=p.scale;
@@ -2166,7 +2332,7 @@ loadPrefs();
 syncCalcToggle();
 fitViewport();
 applyActive();
-setCovered(true);
+setupCalculator();
 </script>
 </body>
 </html>

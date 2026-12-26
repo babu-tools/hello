@@ -58,7 +58,18 @@ function controls(){
     ok(corner.getAttribute('aria-label')===(covered?'計算画面を表示':'計算画面を隠す'),'corner announces its action');
     ok(q('.wrap').inert===covered&&q('#coverView').hidden!==covered,'cover and input state');
   }
-  checkCorner(true);corner.click();checkCorner(false);
+  const press=k=>click('[data-key="'+k+'"]');
+  const keys=seq=>[...seq].forEach(press);
+  const screen=value=>ok(!q('#calculator').hidden&&q('#answer').textContent===value,'calculator '+value);
+  screen('0');ok(corner.hidden&&q('.wrap').inert,'calculator on launch');
+  for(const [seq,value] of [['10=','10'],['7+3+2=','12'],['7+5==','17'],['7+*3=','21'],['1/0=','エラー'],['0.1+0.2=','0.3'],['25*8%=','2'],['200+15%=','230'],['40-25%=','30'],['1234567','1,234,567'],['12..5*2=','25']]){
+    press('AC');keys(seq);screen(value);
+  }
+  press('AC');keys('123');press('Backspace');screen('12');press('sign');screen('−12');
+  for(const seq of ['7+3=','20/2=','0.1*100=','12-2=','1/3*30=','2+4==']){
+    press('AC');keys(seq);checkCorner(true);click('#coverView');screen('0');
+  }
+  keys('5*2=');checkCorner(true);corner.click();checkCorner(false);
   put([400,610,1000,1000]);
   // Leave the $610 seat alone. Only the top two candidates can pay the chip.
   verifyRemainder('$100',['席3 or 席4']);

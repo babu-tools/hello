@@ -103,6 +103,15 @@ return await (async ()=>{
    check(tap===corner && getComputedStyle(tap).position==='fixed','top-right corner');
    tap.click();
  };
+ check(!q('#calculator').hidden&&corner.hidden,'calculator on launch');
+ for(const seq of ['7+3=','20/2=']){
+   for(const key of seq)q('[data-key="'+key+'"]').click();
+   check(!q('#coverView').hidden&&q('#calculator').hidden,'ten opens white cover');
+   if(seq==='7+3='){
+     document.elementFromPoint(40,180).click();
+     check(!q('#calculator').hidden&&q('#answer').textContent==='0','reset on exit');
+   }
+ }
  cornerTap();
  q('#presetChip').click();q('#limit-0').value='120000';q('#settingsApply').click();
  const a=[75000,53000,91000,11000];
