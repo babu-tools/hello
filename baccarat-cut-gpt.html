@@ -11,6 +11,7 @@
 <style>
 :root {
   color-scheme:dark;
+  --edge:24px; --corner:64px; --corner-gap:calc(var(--corner) + 4px - var(--edge));
   --bg:#0b1218; --panel:#141f28; --inset:#0e1820; --line:#2a3c48;
   --text:#edf4f6; --sub:#a3b7c4; --mint:#8be0c6; --warn:#ffda94;
   --red:#f2a8aa; --blue:#a9cefb;
@@ -21,9 +22,13 @@ body{margin:0;padding:24px 24px calc(36px + env(safe-area-inset-bottom));backgro
 .wrap{max-width:1120px;margin:auto}
 body.covered{background:white}
 #coverView{position:fixed;inset:0;background:white;z-index:1000}
-#hideZone{position:fixed;right:0;top:0;width:64px;height:64px;z-index:1001;border:0;background:transparent;border-radius:0}
+/* One transparent corner stays reachable above the cover and the keyboard. */
+#hideZone{
+  position:fixed;right:0;top:var(--offset,0px);z-index:1001;
+  width:calc(var(--corner) + env(safe-area-inset-right,0px));height:calc(var(--corner) + var(--safe-top,0px));
+  appearance:none;border:0;padding:0;border-radius:0;background:transparent;-webkit-tap-highlight-color:transparent
+}
 #hideZone:focus-visible{outline:2px solid #888;outline-offset:-5px}
-body:not(.covered) #hideZone{display:none}
 button,input{font:inherit;font-variant-numeric:tabular-nums;color:inherit}
 button,summary{touch-action:manipulation;cursor:pointer}
 button{border-radius:10px;border:1px solid var(--line);min-height:44px;padding:8px 14px;font-weight:620;background:#1a2a35}
@@ -44,7 +49,7 @@ h3{font-size:16px}
 .eyebrow,.step{font-size:10px;letter-spacing:.13em;color:var(--mint);font-weight:720}
 .version{color:var(--sub);font-size:12px;margin-left:8px;font-weight:500}
 .header-actions,.input-actions{gap:7px;font-size:13px}
-#hideBtn{width:54px;background:transparent}
+.header-actions{margin-right:calc(var(--corner-gap) + env(safe-area-inset-right,0px))}
 .card{padding:22px;border:1px solid var(--line);background:var(--panel);border-radius:17px;min-width:0}
 .toolbar{padding:13px 18px;gap:24px;margin-bottom:16px}
 #presetChip{display:flex;gap:9px;align-items:center;padding:5px 10px 5px 5px;font-size:12px}
@@ -168,18 +173,19 @@ th:first-child{width:44px}
   h1{font-size:19px}
   .eyebrow{font-size:9px}
   .version{font-size:10px;margin-left:6px}
-  .header-actions{gap:5px}
-  #hideBtn{width:44px}
+  .on-calc .header-actions{margin-right:var(--corner-gap)}
   .header-actions button{font-size:12px;padding:5px 8px}
   .on-calc #helpBtn{width:58px;white-space:nowrap;padding:0}
   .card{padding:14px;border-radius:14px}
   #calcView,.workspace,#inputPanel{display:flex;flex-direction:column;min-height:0;align-items:stretch}
-  #calcView{height:100%;line-height:1.35}
+  /* Start the mode frame below the corner, leaving a touch buffer before
+     the buttons. Keep the combined height of the toolbar and totals row. */
+  #calcView{height:100%;line-height:1.35;--mode-gap:calc(var(--corner) + var(--safe-top) - var(--top) - 44px)}
   .workspace,#inputPanel{flex:1;gap:0}
   .card.toolbar,#inputPanel,#resultPanel{border:none;background:transparent;border-radius:0;padding:0;margin:0}
-  .toolbar{gap:7px 10px;align-items:center;flex:none;flex-wrap:wrap}
+  .toolbar{gap:var(--mode-gap) 10px;align-items:center;flex:none;flex-wrap:wrap}
   .roomy{--tap:48px}
-  .context{flex:1;gap:14px;margin-right:112px;min-width:0;line-height:1.28}
+  .context{flex:1;gap:14px;margin-right:calc(var(--corner-gap) + 62px);min-width:0;line-height:1.28}
   .context>div{min-width:0}
   .context span{font-size:10px}
   .context b{font-size:17px;overflow-wrap:anywhere}
@@ -187,11 +193,11 @@ th:first-child{width:44px}
   #presetChip{font-size:12px;gap:6px;padding:4px 7px 4px 4px;background:#14222c}
   #presetChipLabel{padding:5px 8px}
   #modeSelect{width:100%}
-  .calc-toggle{padding:3px;gap:3px;border:1px solid #223441}
+  .calc-toggle{padding:2px 3px;gap:3px;border:1px solid #223441}
   .calc-toggle button{min-height:44px;color:#b6c6d2;font-size:13px;font-weight:620;padding:5px 1px;border-radius:8px}
   .calc-toggle button.active{background:#194237;border-color:#47816e;color:#9aebd2}
   #prefNote:not(:empty){margin:3px 0;padding:3px 0;max-height:4em;overflow:auto;font-size:12px}
-  .section-head{margin:0;gap:6px;min-height:56px;flex:none}
+  .section-head{margin:0;gap:6px;min-height:calc(65px - var(--mode-gap));flex:none}
   #inputHeading{display:flex;align-items:baseline;gap:7px;min-width:0}
   #inputHeading .muted{font-size:12px;font-weight:500;white-space:nowrap}
   #seatCount{margin-left:0}
@@ -367,12 +373,12 @@ th:first-child{width:44px}
   .mini-head #brief:not([data-state=remainder]){display:none}
   .mini-head #brief[data-state=remainder]{min-height:22px;padding-block:0}
   .mini-head #brief[data-state=remainder] + #seats:has(#entryUndo[hidden]) thead{visibility:collapse}
-  /* On a short keyboard viewport the mode buttons share the top with hide.
+  /* Short layouts keep the $10 button to the left of the corner.
      Below the minimum row height only the seat list scrolls. */
   .wrap:has(.tiny-entry) #helpBtn,.tiny-entry #presetChip,.tiny-entry .context{display:none}
-  .tiny-entry #modeSelect{width:calc(100% - 49px);margin:0;border:0}
+  :is(.low-space,.compact-entry) #modeSelect{width:calc(100% - var(--corner-gap));margin:0}
+  .tiny-entry #modeSelect{border:0}
   .tiny-entry .calc-toggle button{font-size:12px;min-height:40px}
-  .wrap:has(.tiny-entry) #hideBtn{min-height:40px}
   .tiny-entry #entryBar{padding-block:3px}
   .tiny-entry #inputTable th{height:27px}
   .tiny-entry #inputTable td{height:calc(var(--tap) + 1px);font-size:17px}
@@ -385,14 +391,14 @@ th:first-child{width:44px}
   .tiny-entry.very-low #inputTable th{height:22px}
   .tiny-entry.very-low #inputTable td{height:var(--tap);border-bottom:0;box-shadow:inset 0 -1px #23333f}
   .tiny-entry.very-low #entryUndo{min-height:22px}
-  .tiny-entry.very-low .calc-toggle button,.wrap:has(.tiny-entry.very-low) #hideBtn{min-height:34px}
+  .tiny-entry.very-low .calc-toggle button{min-height:34px}
 }
 @media(max-width:370px){
   :root{--edge:8px}
   .toolbar{column-gap:7px}
   #presetChip{padding:0;gap:0;display:grid;font-size:10px;border:0;width:40px}
   #presetChipLabel{font-size:14px;padding:3px 8px;border-radius:6px}
-  .context{gap:8px;margin-right:110px}
+  .context{gap:8px}
   .context b{font-size:15px}
   .calc-toggle button{font-size:12px}
   #inputHeading{gap:4px}
@@ -423,8 +429,8 @@ th:first-child{width:44px}
 <div id="coverView"></div><button id="hideZone" aria-label="計算画面を表示"></button>
 <div class="wrap on-calc" inert>
 <header class="topbar">
-  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.9</span></h1></div></div>
-  <div class="header-actions"><button id="helpBtn">使い方</button><button id="hideBtn" aria-label="計算画面を隠す"></button></div>
+  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.9.1</span></h1></div></div>
+  <div class="header-actions"><button id="helpBtn">使い方</button></div>
 </header>
 <main id="calcView">
   <div class="card toolbar">
@@ -510,7 +516,7 @@ th:first-child{width:44px}
   <p>上限$3,000、最低保証$300で、$400、$600が3席、$1,800なら、順に$100、各$100、$600です。最後が$1,700なら、$400の席は$0です。黄色い端数を引き受ける有志の分には率の制限はありません。</p>
   <p><b>$10単位</b>　$100チップの分割を許し、同額は同じカット、異なる額はカット率の順序も必ず守ります。上限に届かない場合は余りを表示します。</p>
   <h3>操作のヒント</h3>
-  <p>入力表の席番号でその席を消せます。1席の消去と全消去は直後に「元に戻す」で取り消せます。右上の空のボタンで白い画面に切り替わります。白い画面の右上をタップすると元に戻ります。</p>
+  <p>入力表の席番号でその席を消せます。1席の消去と全消去は直後に「元に戻す」で取り消せます。画面の右上隅をタップすると白い画面に切り替わります。もう一度同じ場所をタップすると元の画面に戻ります。</p>
 </div></section>
 <section id="settingsView" hidden><div class="card">
   <div class="step">TABLE SETTINGS</div><h2>卓の設定</h2>
@@ -520,7 +526,7 @@ th:first-child{width:44px}
   <div id="settingsError" class="errors" role="alert"></div>
   <div class="settings-actions"><button id="settingsCancel">変更を破棄</button><button class="calc" id="settingsApply">この設定で計算</button></div>
 </div></section>
-<footer class="footer">GPT版 v2.9 · この端末だけで計算します</footer>
+<footer class="footer">GPT版 v2.9.1 · この端末だけで計算します</footer>
 </div>
 <script>
 const SEATS = 8;
@@ -1901,7 +1907,7 @@ function fitViewport(){
   const h=zoomed?(parseFloat(wrap.style.getPropertyValue('--vh'))||innerHeight):Math.round(port?.height||innerHeight);
   if(!zoomed){
     wrap.style.setProperty('--vh',h+'px');
-    wrap.style.setProperty('--offset',Math.round(port?.offsetTop||0)+'px');
+    document.documentElement.style.setProperty('--offset',Math.round(port?.offsetTop||0)+'px');
   }
   const style=getComputedStyle(document.documentElement);
   const top=parseFloat(style.getPropertyValue('--safe-top'))||0;
@@ -2060,15 +2066,16 @@ function setView(target){
   fitViewport();
 }
 el('helpBtn').addEventListener('click',()=>setView(currentView==='calc'?'help':'calc'));
+const hideZone=el('hideZone');
 function setCovered(v){
   if(v)finishEntry();
   el('coverView').hidden=!v;
   document.body.classList.toggle('covered',v);
   wrap.inert=v;
+  hideZone.setAttribute('aria-label',v?'計算画面を表示':'計算画面を隠す');
   if(!v)fitViewport();
 }
-el('hideZone').addEventListener('click',()=>setCovered(false));
-el('hideBtn').addEventListener('click',()=>setCovered(true));
+hideZone.addEventListener('click',()=>setCovered(el('coverView').hidden));
 
 function applyActive(){
   const p=presets[activeIdx];

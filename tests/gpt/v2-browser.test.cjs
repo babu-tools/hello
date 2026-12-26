@@ -50,8 +50,15 @@ function controls(){
     ok([...document.querySelectorAll('.plan')].map(n=>n.textContent).join('\n')===lines.join('\n'),'detail candidates '+lines);
     ok(!q('[data-choose],[data-pick],.cut-cell button,.balance-cell button,.plan button,[data-manual-cut] button,#brief button'),'no selection controls');
   }
-  ok(q('.wrap').inert&&!q('#coverView').hidden,'covered initially');click('#hideZone');
-  ok(q('#coverView').hidden&&!q('.wrap').inert,'uncovered');
+  const corner=q('#hideZone');
+  function checkCorner(covered){
+    const r=corner.getBoundingClientRect(),s=getComputedStyle(corner);
+    ok(r.right===document.documentElement.clientWidth&&r.top===0&&r.width===64&&r.height===64,'fixed corner');
+    ok(s.backgroundColor==='rgba(0, 0, 0, 0)'&&!parseFloat(s.borderWidth)&&!corner.textContent,'transparent without a frame');
+    ok(corner.getAttribute('aria-label')===(covered?'計算画面を表示':'計算画面を隠す'),'corner announces its action');
+    ok(q('.wrap').inert===covered&&q('#coverView').hidden!==covered,'cover and input state');
+  }
+  checkCorner(true);corner.click();checkCorner(false);
   put([400,610,1000,1000]);
   // Leave the $610 seat alone. Only the top two candidates can pay the chip.
   verifyRemainder('$100',['席3 or 席4']);
@@ -60,7 +67,7 @@ function controls(){
   ok(q('#exchangeToggle').hidden&&q('#exchangeDetail').hidden&&cell(2)==='$0'&&remain(2)==='$610','no exchange on a small amount');
   ok(cell(3)==='$0'&&cell(4)==='$0'&&remain(4)==='$1,000'&&q('#cutSum').textContent==='$0','no automatic allocation');
   click('.cut-cell[data-seat="3"]');click('.plan');ok(cell(3)==='$0'&&cell(4)==='$0','advice is read only');
-  click('#hideBtn');ok(!q('#coverView').hidden,'hide');click('#hideZone');verifyRemainder('$100',['席3 or 席4']);
+  corner.click();checkCorner(true);corner.click();checkCorner(false);verifyRemainder('$100',['席3 or 席4']);
   for(const E of [90,20,30,40,50,60,70,80,10]){
     change(inputs[1],600+E);
     verifyRemainder('$100',['席3 or 席4']);

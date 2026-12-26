@@ -97,7 +97,13 @@ return await (async ()=>{
  let passed=0;const check=(ok,reason)=>{if(!ok)throw Error(reason);passed++};
  const put=a=>{inputs.forEach((e,i)=>e.value=String(a[i]||''));calculate()};
  const ready=async()=>{for(let i=0;pendingJob&&i<150;i++)await new Promise(resolve=>setTimeout(resolve,10));check(!pendingJob,'worker timeout')};
- q('#hideZone').click();
+ const corner=q('#hideZone');
+ const cornerTap=()=>{
+   const tap=document.elementFromPoint(document.documentElement.clientWidth-62,62);
+   check(tap===corner && getComputedStyle(tap).position==='fixed','top-right corner');
+   tap.click();
+ };
+ cornerTap();
  q('#presetChip').click();q('#limit-0').value='120000';q('#settingsApply').click();
  const a=[75000,53000,91000,11000];
  put(a);check(pendingJob && !q('.stat-val') && q('#res').innerText.includes('計算中'),'running');
@@ -109,8 +115,8 @@ return await (async ()=>{
  q('[data-mode="high"]').click();await ready();
  check(q('.cut-cell').innerText==='$38,400','high result');
  put([300020,300040,450110,450090,750110,750110,750000,750040]);check(!!pendingJob,'new task');
- q('#hideBtn').click();check(!q('#coverView').hidden,'hide during work');
- q('#hideZone').click();put([110,220,330]);
+ cornerTap();check(!q('#coverView').hidden&&q('.wrap').inert,'hide during work');
+ cornerTap();put([110,220,330]);
  check(!pendingJob && q('.stat-val.effnum').innerText==='$660','cancel on low');
  await new Promise(r=>setTimeout(r,100));
  check(q('.stat-val.effnum').innerText==='$660','no stale results');

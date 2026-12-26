@@ -15,7 +15,10 @@ let touches=0;
 async function tap(sel){
  const p=await js('(()=>{let e=document.querySelector('+JSON.stringify(sel)+');if(!e)return null;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;const t=document.elementFromPoint(x,y);return {x,y,good:t===e||e.contains(t),active:e.disabled}})()');
  assert(p&&p.good&&!p.active,sel+' '+JSON.stringify(p));
- await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,radiusX:4,radiusY:4}]});
+ await tapPoint(p.x,p.y);
+}
+async function tapPoint(x,y){
+ await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,radiusX:4,radiusY:4}]});
  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});touches++;await delay(36)
 }
 async function viewport(width,height){
@@ -41,6 +44,27 @@ async function page(name){
  const mode=m=>'[data-mode="'+m+'"]';
  const read=()=>js('inputs.map(f=>f.value)');
  const data=expr=>js('JSON.stringify('+expr+')').then(JSON.parse);
+ // Tap a physical point twice. Testing the button's center alone misses
+ // a shifted target and overlap with the rightmost calculation mode.
+ async function coverRoundTrip(right,down,top=0){
+   const before=await data('[currentView,inputs.map(f=>f.value),calcMode,showingExchange,calcView.classList.contains("show-detail")]');
+   const w=await js('innerWidth');
+   for(const covered of [true,false]){
+     assert(await js(`(()=>{
+       const zone=el('hideZone'),r=zone.getBoundingClientRect(),s=getComputedStyle(zone);
+       const collides=b=>b.width>0&&b.height>0&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+       return r.top===0&&r.right===innerWidth&&r.left===innerWidth-64&&r.bottom===64+${top}&&
+         !parseFloat(s.borderWidth)&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&
+         [1,32,63].every(x=>[1,32,63].every(y=>document.elementFromPoint(innerWidth-x,${top}+y)===zone))&&
+         ![...document.querySelectorAll('#helpBtn,[data-mode],#presetChip')].some(b=>collides(b.getBoundingClientRect()));
+     })()`),'transparent corner and adjacent controls at '+w);
+     await tapPoint(w-right,top+down);
+     assert.deepEqual(await data('[!el("coverView").hidden,wrap.inert,document.body.classList.contains("covered")]'),
+       [covered,covered,covered],'toggle using the same corner at '+w);
+     if(covered)assert(await js('editing===-1&&document.elementFromPoint(50,100)===el("coverView")'),'white cover blocks input');
+   }
+   assert.deepEqual(await data('[currentView,inputs.map(f=>f.value),calcMode,showingExchange,calcView.classList.contains("show-detail")]'),before,'return to previous view');
+ }
  async function advice(title,lines){
    const sums=await js(`(()=>{
      const amount=e=>Number(e.textContent.replace(/[^0-9]/g,''));
@@ -116,7 +140,17 @@ async function page(name){
  }
  await viewport(390,844);
  await page('baccarat-cut-gpt.html');
+ assert(await js('!el("coverView").hidden&&wrap.inert'),'white on launch');
+ await tapPoint(120,100);
+ assert(await js('!el("coverView").hidden'),'outside the corner stays white');
  await tap('#hideZone');
+ await coverRoundTrip(3,3);
+ await tap('#helpBtn');await js('scrollTo(0,280)');await delay(40);
+ await coverRoundTrip(62,62);await js('scrollTo(0,0)');await delay(40);await tap('#helpBtn');
+ await tap('#presetChip');await js('el("limit-0").value="5500"');
+ await coverRoundTrip(5,60);
+ assert.equal(await js('el("limit-0").value'),'5500','table settings draft survives hiding');
+ await tap('#helpBtn');
  await tap(amount(1));await viewport(390,430);await focused(1);await layoutCheck();
  await type(460);await tap('#skipSeat');await focused(3);await type(550);
  assert.equal((await read())[1],'','seat 2 unfilled');
@@ -146,7 +180,7 @@ async function page(name){
  assert.deepEqual(await data('currentResult.rows.map(r=>r.cut)'),[60,60,110,1200]);
  await tap('#resultJump');await tap('#editJump');await tap(erase(1));await tap('#undoBtn');
  await pair();
- await tap('#hideBtn');await tap('#hideZone');await pair();
+ await coverRoundTrip(61,5);await pair();
  await tap('#clearBtn');await tap('#undoBtn');await pair();
  await tap('#clearBtn');await tap(amount(1));await viewport(390,430);
  for(let i=1;i<=8;i++){
@@ -167,6 +201,9 @@ async function page(name){
  await tap('#finishEntry');await viewport(390,844);
  for(const [width,height,short] of [[320,568,305],[360,640,360],[375,667,375],[390,844,430],[430,932,480]]){
    await viewport(width,height);
+   await coverRoundTrip(62,62);
+   await tap(amount(2));await viewport(width,short);await focused(2);
+   await coverRoundTrip(4,4);await viewport(width,height);
    await put([400,0,610,0,1000,0,0,1000]);
    await advice('端数 $100','席5 or 席8');
    assert.deepEqual(await data('[el("briefOver").textContent,el("briefBet").textContent,el("cutSum").textContent,el("leftSum").textContent]'),['超過 $10','ベット $1,000','$0','$3,010']);
@@ -182,8 +219,9 @@ async function page(name){
    assert.equal(await js('el("exchangeToggle").textContent.includes("$50")'),true);
    await layoutCheck();await tap('#exchangeToggle');
    await advice('端数 $10','席2 or 席4');await layoutCheck();
+   await coverRoundTrip(62,3);
    assert.deepEqual(await data('[showingExchange,el("cutSum").textContent,el("leftSum").textContent]'),[true,'$240','$3,010']);
-   await tap('#resultJump');await tap('#exchangeDetail');await tap('#editJump');
+   await tap('#resultJump');await coverRoundTrip(4,62);await tap('#exchangeDetail');await tap('#editJump');
    assert.deepEqual(await data('[showingExchange,el("cutSum").textContent,el("leftSum").textContent]'),[false,'$300','$2,950']);
    await tap('#exchangeToggle');await tap(amount(2));await focused(2);
    assert.equal(await js('showingExchange'),false);
@@ -238,14 +276,21 @@ async function page(name){
    await tap('#finishEntry');await viewport(width,height);
    await layoutCheck();
  }
+ // These heights leave no spare row space for the transparent corner.
+ await viewport(390,773);await put([400,710,1000,1000]);
+ await layoutCheck();await coverRoundTrip(62,62);await layoutCheck();
+ await viewport(390,765);await put([400,610,1000,1000]);
+ await tap(amount(1));await layoutCheck();await tap('#finishEntry');
+ await put([400,710,1000,1000]);
  for(const [w,h,top,bottom] of [[390,844,47,34],[430,790,47,34],[430,932,59,34]]){
    await viewport(w,h);
    await js(`document.documentElement.style.setProperty('--safe-top','${top}px');document.documentElement.style.setProperty('--safe-bottom','${bottom}px');fitViewport()`);
    await layoutCheck();
+   await coverRoundTrip(62,62,top);
    await tap(amount(8));await viewport(w,430);await layoutCheck();
    await tap('#finishEntry');await viewport(w,h);await layoutCheck();
  }
- console.log('✅ Chrome',touches,'taps, 5 screen pairs, vertical order, scrolling, sequential input, skipping, replacement, clearing, undo, switching, read-only remainders and validation');
+ console.log('✅ Chrome',touches,'taps, 5 screen pairs, transparent cover, vertical order, scrolling, sequential input, skipping, replacement, clearing, undo, switching, read-only remainders and validation');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{
  clearTimeout(timeout);sess=undefined;try{await call('Browser.close')}catch{}finally{setTimeout(()=>{if(browser.exitCode===null)browser.kill()},1500).unref()}
 });
