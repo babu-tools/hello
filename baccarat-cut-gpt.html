@@ -6,7 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="電卓">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="gpt-calculator-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="gpt-calculator-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="gpt-calculator-192.png">
+<link rel="manifest" href="gpt-calculator.webmanifest">
 <title>電卓</title>
 <style>
 :root {
@@ -492,7 +495,7 @@ body.calculator-open{background:#000;overflow:hidden}
 <button id="coverView" aria-label="電卓に戻る" hidden></button><button id="hideZone" aria-label="計算画面を表示" hidden></button>
 <div class="wrap on-calc" inert>
 <header class="topbar">
-  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.10</span></h1></div></div>
+  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.10.1</span></h1></div></div>
   <div class="header-actions"><button id="helpBtn">使い方</button></div>
 </header>
 <main id="calcView">
@@ -589,7 +592,7 @@ body.calculator-open{background:#000;overflow:hidden}
   <div id="settingsError" class="errors" role="alert"></div>
   <div class="settings-actions"><button id="settingsCancel">変更を破棄</button><button class="calc" id="settingsApply">この設定で計算</button></div>
 </div></section>
-<footer class="footer">GPT版 v2.10 · この端末だけで計算します</footer>
+<footer class="footer">GPT版 v2.10.1 · この端末だけで計算します</footer>
 </div>
 <script>
 const SEATS = 8;
