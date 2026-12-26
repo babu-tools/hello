@@ -11,9 +11,19 @@ function combinations(xs,n) {
 }
 function verify(r,L,G) {
   if(r.state==='none'||r.state==='overflow') return;
+  if(r.exchange) {
+    assert(!r.exchanged&&r.finalEffectiveTotal<L&&r.exchange.exchanged&&r.exchange.finalEffectiveTotal===L,'両替案が必要で上限ちょうど');
+    verify(r.exchange,L,G);
+  }
+  if(r.relief)assert(r.relief.saved>0&&r.relief.raised<=100&&r.manualCutTotal<=100,'例外の負担上限');
+  const allowed=r.relief?100:0;
   var variants=[r.rows.map(x=>({...x}))];
   (r.manualPlan||[]).forEach(p=>{
-    assert(p.count>0 && p.count<p.seats.length && p.add>0,'候補人数/金額');
+    assert(p.count>0 && p.count<=p.seats.length && (r.relief||p.count<p.seats.length) && p.add>0&&p.add<=100,'候補人数/金額');
+    if(r.exchanged)assert(p.add===10,'両替案の有志は1席$10');
+    const candidates=r.rows.filter(row=>p.seats.includes(row.seat));
+    assert(candidates.length===p.seats.length&&candidates.every(row=>row.amount===candidates[0].amount),'同額の候補席');
+    if(r.relief)assert(candidates.every(row=>p.add%100<=row.effective%100),'手元のチップで支払える');
     variants=variants.flatMap(rows=>combinations(p.seats,p.count).map(selected=>rows.map(x=>selected.indexOf(x.seat)>=0 ? {...x,cut:x.cut+p.add,effective:x.effective-p.add}:x)));
   });
   variants.forEach(rows=>{
@@ -23,13 +33,16 @@ function verify(r,L,G) {
       assert(a.cut>=0 && a.cut%10===0,'カット単位');
       assert(a.effective===a.amount-a.cut,'保存則');
       assert(a.effective>=Math.min(a.amount,G),'最低保証');
-      assert(a.cut%100<=a.amount%100,'チップ分割');
-      rows.forEach(b=>{ if(a.amount<b.amount) assert(a.cut<=b.cut && a.effective<=b.effective,'異額席逆転'); });
+      if(!r.exchanged)assert(a.cut%100<=a.amount%100,'チップ分割');
+      rows.forEach(b=>{ if(a.amount<b.amount) assert(a.cut<=b.cut+allowed && a.effective<=b.effective+allowed,'異額席の逆転幅'); });
     });
     assert(total<=L,'調整後上限超過');
     if(r.state==='cut') assert(total===r.finalEffectiveTotal,'調整後合計');
   });
-  r.rows.forEach(a=>r.rows.forEach(b=>{if(a.amount===b.amount) assert(a.cut===b.cut,'基準の同額差');}));
+  r.rows.forEach(a=>r.rows.forEach(b=>{
+    if(a.amount===b.amount)assert(a.cut===b.cut,'基準の同額差');
+    if(a.amount<b.amount)assert(a.cut<=b.cut&&a.effective<=b.effective+(r.relief&&!r.relief.raised?100:0),'赤いカットと残額の順序');
+  }));
 }
 var a=computeSide(bets(Array(8).fill(400)),3000,300);
 assert(a.cutTotal===0 && a.remainder===200,'400×8は共通0、残り200');
@@ -85,7 +98,9 @@ for(var t=0;t<100;t++) {
   var L=(1+rand(50))*10,G=rand(2)*100;
   var r=computeSide(bets(vals),L,G);
   if(r.state!=='cut')continue;
-  assert(r.cutTotal+r.manualCutTotal===oracle(vals,L,G),'全探索の最小カットと不一致 '+JSON.stringify({vals,L,G,r}));
+  const strict=computeSide(bets(vals),L,G,'proportional',false);
+  assert(strict.cutTotal+strict.manualCutTotal===oracle(vals,L,G),'全探索の最小カットと不一致 '+JSON.stringify({vals,L,G,r}));
+  assert(r.finalEffectiveTotal===strict.finalEffectiveTotal+(r.relief?r.relief.saved:0),'改善額');
   verify(r,L,G);
 }
 print('✅ 端数計画: 代表例・400ケース（人間判断'+manualCases+'件、候補の全選択）・小額100ケースの全探索比較');

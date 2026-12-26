@@ -4,7 +4,7 @@
 //   実行:
 //     jsc tests/gpt/fair-core.test.js -- baccarat-cut-gpt.html
 //
-// 仕組み: アプリ本体(HTML)から computeSideFair() だけを取り出し、2000通りの入力と少額150ケースの独立全探索で
+// 仕組み: アプリ本体(HTML)から computeSide() と computeSideFair()を取り出し、2000通りの入力と少額150ケースの独立全探索で
 //         「壊れてはいけないルール（不変条件）」をランダム検証で確認する。
 //         ※既存の cut-core.test.js が見る「$100チップ非分割」は新版では撤廃が目的なので
 //           ここでは検査しない。代わりに「上限以内・率の順序」を必須にする。
@@ -49,7 +49,7 @@ function extractFunction(source, name) {
   throw new Error('波括弧の対応が取れません: ' + name);
 }
 
-var fnSrc = extractFunction(src, 'computeSideFair');
+var fnSrc = extractFunction(src, 'computeSide') + '\n' + extractFunction(src, 'computeSideFair');
 var computeSideFair = eval(
   '(function(INPUT_UNIT, UNIT100){ ' + fnSrc + ' return computeSideFair; })'
 )(INPUT_UNIT, UNIT100);

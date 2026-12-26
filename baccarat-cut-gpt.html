@@ -2,1047 +2,2164 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="検索">
 <link rel="apple-touch-icon" href="icon.png">
 <title>検索</title>
 <style>
-:root{--bg:#0c1217;--panel:#141e26;--line:#293843;--txt:#edf3f5;--sub:#a2b1bb;--accent:#8be0c6;--warn:#ffd086;--ok:#8be0c6;--remainder:#ffd086;--cutnum:#e8a0a5;--effnum:#95bce8;--banker:#b74f47;color-scheme:dark}
-
+:root {
+  color-scheme:dark;
+  --bg:#0b1218; --panel:#141f28; --inset:#0e1820; --line:#2a3c48;
+  --text:#edf4f6; --sub:#a3b7c4; --mint:#8be0c6; --warn:#ffda94;
+  --red:#f2a8aa; --blue:#a9cefb;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;padding:28px 24px 60px}
-button,input{font:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:#1c2a34;color:var(--txt);border-radius:10px;min-height:44px;padding:8px 16px;font-weight:650;touch-action:manipulation}
-button:hover{border-color:var(--accent)}
-button:active{transform:translateY(1px)}
-button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-input{min-width:0;border:1px solid var(--line);border-radius:9px;background:#0d171e;color:var(--txt);padding:10px 12px;font-variant-numeric:tabular-nums}
-input.bad{border-color:var(--warn);background:#3a291b}
-button.calc{background:var(--accent);color:#10251f;border-color:var(--accent)}
 [hidden]{display:none!important}
-.wrap{max-width:1140px;margin:auto}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
-.brand{display:flex;gap:14px;align-items:center}
-.brand-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid #39534f;border-radius:13px;color:var(--accent);font:700 21px/1 monospace}
-.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--accent);font-weight:750}
-h1{font-size:23px;letter-spacing:-.03em;margin:0;line-height:1.4}
-h2{margin:0;font-size:18px}
-h3{font-size:15px}
-.header-actions{display:flex;gap:8px}
-#hideBtn{width:64px;flex-shrink:0}
-.version{font-size:11px;color:var(--sub);margin-left:8px;font-weight:500}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
-.toolbar{display:flex;align-items:center;gap:20px;padding:16px 20px;margin-bottom:20px}
-.preset-chip{display:flex;gap:12px;align-items:center;background:transparent}
-.preset-chip-label{display:grid;place-items:center;width:32px;height:32px;background:var(--accent);color:#10251f;border-radius:8px;font-weight:800}
-.preset-chip-sub{font-size:12px;color:var(--sub)}
-.context{display:flex;gap:28px;flex:1}
-.context-item{display:grid;gap:1px}
-.context-item span{color:var(--sub);font-size:11px}
-.context-item b{font-size:20px;font-variant-numeric:tabular-nums}
-.context-item small{font-size:11px;color:var(--sub)}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px;align-items:start}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.step{font-size:11px;color:var(--accent);letter-spacing:.09em;margin-bottom:3px}
-.hint,.muted{font-size:12px;color:var(--sub)}
-.hint{margin:6px 0 0}
-.input-actions{display:flex;gap:4px}
-.input-actions button{font-size:12px;padding:7px 10px;background:transparent}
-.mode-area{margin-bottom:20px}
-.calc-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#0c151b;padding:4px;border-radius:12px;gap:3px;margin-top:12px}
-.calc-toggle button{flex:1;background:transparent;border:0;color:var(--sub);padding:8px 5px;font-size:12px;min-height:38px}
-.calc-toggle button.active{background:#263c39;color:var(--accent)}
-#modeHint{font-size:12px;color:var(--sub);margin:10px 0 0}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{text-align:right;border-bottom:1px solid var(--line);padding:9px 6px}
-th{font-size:11px;color:var(--sub);font-weight:500}
-th:first-child,td:first-child{text-align:left}
-#inputTable th:first-child{width:44px}
-#inputTable td:first-child{font:600 13px/1 monospace;color:var(--sub)}
-#inputTable input{width:100%;height:46px;font-size:21px;text-align:right;font-weight:650}
-#inputTable td:nth-child(2){width:60%}
-#inputTable td:nth-child(3){width:30%}
-.unit{display:block;font-size:10px}
-.cut-cell{font-size:19px;font-weight:650;white-space:nowrap;color:#718590}
-.cut-cell.has-cut{color:var(--cutnum)}
-.seat-num{border:0;background:transparent;padding:0;min-width:36px;min-height:44px;color:var(--sub);font:600 13px/1 monospace}
-.input-total{font-size:24px;font-variant-numeric:tabular-nums}
-.input-actions{flex-wrap:wrap;justify-content:flex-end}
-.errors{font-size:12px;color:var(--warn)}
-.errors:not(:empty){padding:12px 0}
-.input-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
-.input-foot button{font-size:12px}
-.result-card{min-height:380px}
-.empty{padding:46px 10px;text-align:center;color:var(--sub)}
-.empty-icon{display:grid;place-items:center;width:56px;height:56px;border:1px dashed #49606e;border-radius:16px;margin:0 auto 18px;font-size:24px;color:var(--accent)}
-.empty strong{display:block;color:var(--txt);font-size:17px;margin-bottom:8px}
-.empty p{font-size:13px;margin:0}
-.status{border:1px solid #31574c;border-radius:13px;padding:18px;background:#152e27;margin-bottom:18px}
-.status.pending{background:#30271b;border-color:#655135}
-.status.error{background:#352221;border-color:#81534e}
-.status-label{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.07em}
-.pending .status-label{color:var(--warn)}
-.error .status-label{color:#ffb7ae}
-.status h3{font-size:22px;line-height:1.5;margin:6px 0}
-.status p{font-size:12px;margin:4px 0;color:#c0cbc9}
-.plan{border-top:1px solid #655135;padding-top:12px;margin-top:14px}
-.plan-amount{display:flex;align-items:baseline;gap:8px}
-.plan-amount strong{font-size:32px;letter-spacing:-.04em;color:var(--cutnum)}
-.plan-amount span{font-size:14px}
-.seat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.seat-chip{border:1px solid #736047;border-radius:6px;padding:2px 7px;font:600 12px/1.6 monospace;color:#ffe7bc}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
-.stat{padding:14px;background:#0e181f;border-radius:11px;min-width:0}
-.stat-label{display:block;font-size:11px;color:var(--sub)}
-.stat-val{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.stat-note{font-size:11px;color:var(--sub);display:block}
-.total-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
-.total-line b{font-variant-numeric:tabular-nums;font-size:16px}
-.detail{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
-.detail summary{cursor:pointer;min-height:40px;font-size:13px;color:var(--sub)}
-.rtable td{font-size:13px;padding:10px 4px}
-.rtable th{padding:10px 4px}
-.rtable tfoot td{font-weight:750;border-top:2px solid #54746a}
-.refund,.cutnum{color:var(--cutnum)}
-.eff-col,.effnum{color:var(--effnum)}
-.rtable .rate-col{display:none}
-.rtable.show-rate .rate-col{display:table-cell;color:var(--cutnum)}
-.seat-rate-toggle{border:0;background:transparent;padding:0 3px;min-width:28px;color:var(--sub);font-size:inherit}
-.detail-scroll{overflow-x:auto}
-.rtable{white-space:nowrap}
-.guar-mark{font-size:10px;color:var(--warn)}
-.rates{font-size:12px;color:var(--sub);margin-top:12px}
-.preset-row{padding:18px;border:1px solid var(--line);border-radius:13px;margin-bottom:12px;display:flex;gap:18px}
-.preset-row.selected{border-color:var(--accent);background:#1a302d}
-.preset-pick{width:44px;flex-shrink:0;align-self:flex-start}
-.preset-row.selected .preset-pick{color:#10251f;background:var(--accent)}
-.preset-fields{display:flex;gap:18px;flex-wrap:wrap}
-.preset-field{display:grid;gap:6px}
-.preset-field label{font-size:12px;color:var(--sub)}
-.preset-field input{width:140px}
-.unit-opts{display:flex;gap:16px;min-height:44px;align-items:center}
-.unit-opts label{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.preset-field .unit-opts input{width:18px;flex:0 0 18px;height:18px;accent-color:var(--accent)}
-.settings-actions{display:flex;justify-content:flex-end;margin-top:20px}
-.settings-lead{color:var(--sub);font-size:13px}
-.help-content{max-width:750px;margin:auto}
-.help-content p,.help-content li{font-size:14px;color:var(--sub)}
-.help-content h3{color:var(--accent);margin-top:26px}
-.help-content b{color:var(--txt)}
-#coverView{position:fixed;inset:0;background:#fff;z-index:1000}
+body{margin:0;padding:24px 24px calc(36px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:auto}
+body.covered{background:white}
+#coverView{position:fixed;inset:0;background:white;z-index:1000}
 #hideZone{position:fixed;right:0;top:0;width:64px;height:64px;z-index:1001;border:0;background:transparent;border-radius:0}
 #hideZone:focus-visible{outline:2px solid #888;outline-offset:-5px}
 body:not(.covered) #hideZone{display:none}
-.footer{font-size:11px;color:#81949f;text-align:center;margin-top:24px}
-.mobile-result{display:none}
-
-@media(max-width:760px){body{padding:16px 12px 32px}
-.topbar{margin-bottom:18px;gap:6px}
-.brand{gap:9px}
-.brand-icon{width:36px;height:36px;font-size:17px}
-h1{font-size:19px}
-.version{font-size:10px}
-.header-actions{gap:5px}
-#hideBtn{width:44px}
-.header-actions button{font-size:12px;padding:6px 9px}
-.eyebrow{font-size:9px}
-.toolbar{gap:14px;padding:12px;margin-bottom:14px;flex-wrap:wrap}
-.preset-chip{padding:5px 7px;gap:2px;flex-direction:column}
-.preset-chip::after{content:'設定';font-size:10px;color:var(--sub)}
-.preset-chip-sub{display:none}
-.context{gap:18px}
-.context-item b{font-size:18px}
-.context-item small{display:none}
-.workspace{grid-template-columns:1fr;gap:14px}
-.card{padding:18px;border-radius:14px}
-.section-head{margin-bottom:12px}
-#inputTable input{height:44px;font-size:20px}
-#inputTable th,#inputTable td{padding:6px 4px}
-.mobile-result{display:inline-flex}
-.result-card{min-height:0}
-.mode-area{margin-bottom:15px}
-.empty{padding:28px 6px}
-.preset-row{gap:10px;padding:12px}
-.preset-fields{gap:12px;flex:1}
-.preset-field{flex:1;min-width:100px}
-.preset-field input{width:100%}
-.unit-opts{flex-wrap:wrap;gap:8px}
-.stat-val{font-size:23px}
-.status h3{font-size:20px}
-.footer{margin-top:16px}
+button,input{font:inherit;font-variant-numeric:tabular-nums;color:inherit}
+button,summary{touch-action:manipulation;cursor:pointer}
+button{border-radius:10px;border:1px solid var(--line);min-height:44px;padding:8px 14px;font-weight:620;background:#1a2a35}
+button:hover:not(:disabled){border-color:var(--mint)}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input{background:#0b141c;padding:10px;border:1px solid #354956;border-radius:9px;min-width:0;width:100%;font-size:17px}
+input:focus{border-color:var(--mint)}
+input.bad{border-color:var(--warn);background:#312718}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px;line-height:1.35}
+h2{font-size:18px}
+h3{font-size:16px}
+.topbar,.brand,.header-actions,.toolbar,.context,.section-head,.input-actions,.row,.settings-actions,.input-foot{display:flex;align-items:center;gap:12px}
+.topbar,.section-head,.row,.settings-actions,.input-foot{justify-content:space-between}
+.topbar{margin-bottom:20px}
+.brand-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;color:var(--mint);background:#142f2b;border:1px solid #31594f;font-size:26px;font-weight:600}
+.eyebrow,.step{font-size:10px;letter-spacing:.13em;color:var(--mint);font-weight:720}
+.version{color:var(--sub);font-size:12px;margin-left:8px;font-weight:500}
+.header-actions,.input-actions{gap:7px;font-size:13px}
+#hideBtn{width:54px;background:transparent}
+.card{padding:22px;border:1px solid var(--line);background:var(--panel);border-radius:17px;min-width:0}
+.toolbar{padding:13px 18px;gap:24px;margin-bottom:16px}
+#presetChip{display:flex;gap:9px;align-items:center;padding:5px 10px 5px 5px;font-size:12px}
+#presetChipLabel{background:var(--mint);color:#0b3029;border-radius:7px;padding:4px 9px;font-size:16px}
+.context{gap:25px}
+.context span,.muted,.hint,.stat-label,.footer,.setting-note{font-size:12px;color:var(--sub)}
+.context span,.context b{display:block}
+.context b{font-size:20px;line-height:1.32}
+#modeSelect{margin-left:auto}
+.calc-toggle{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:11px;background:var(--inset)}
+.calc-toggle button{white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--sub);padding:8px 12px;font-size:13px;min-height:40px}
+.calc-toggle button.active{background:#204138;color:var(--mint);border-color:#386354}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.09fr);gap:16px;align-items:start}
+.section-head{margin-bottom:14px}
+.input-total{font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+.input-actions{flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.input-actions button{font-size:12px;padding:7px 11px;background:transparent}
+#undoBtn{color:var(--mint)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:8px 5px}
+th{font-size:12px;font-weight:500;color:var(--sub)}
+td:first-child,th:first-child{text-align:center}
+th:first-child{width:44px}
+#inputTable{table-layout:fixed}
+#inputTable th:nth-child(2){width:36%}
+#inputTable th:nth-child(3){color:var(--red)}
+#inputTable th:nth-child(4){color:var(--blue)}
+#inputTable input{height:46px;text-align:right;font-size:21px;font-weight:620}
+#inputTable td{font-size:18px;font-weight:630;overflow-wrap:anywhere;line-height:1.35}
+#inputTable td.long{font-size:14px}
+.unit{font-size:11px;display:block;line-height:1.5}
+.seat-num,.seat-cell{padding:0;min-width:34px;background:transparent;color:var(--sub);border:1px solid transparent;font-size:14px}
+.cut-cell,.balance-cell{color:#879eaa}
+#inputTable .has-cut{color:var(--red)}
+#inputTable .has-balance{color:var(--blue)}
+#inputTable .seat-num{font-size:16px;min-width:38px}
+#inputTable tr:focus-within .seat-num{color:var(--mint)}
+#inputTable input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 1px var(--mint) inset}
+#inputTable input.bad:focus{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset}
+.context .desktop-only{display:inline}
+#seatCount{margin-left:8px;font-weight:500}
+#entryBar,#editingUnit,#entryUndo,.small-total{display:none}
+#inputTable input.wide{font-size:16px;padding-inline:4px}
+.has-cut,.cutnum,.refund{color:var(--red)}
+.has-balance,.effnum,.eff-col{color:var(--blue)}
+.errors{color:var(--warn);font-size:13px;overflow-wrap:anywhere}
+.errors:not(:empty){padding:10px 0}
+#prefNote:not(:empty){margin-bottom:14px}
+.input-foot{margin-top:12px}
+.input-foot button,#editJump{font-size:12px;padding:6px 10px}
+.mobile-only{display:none}
+#resultPanel{scroll-margin-top:12px}
+#modeHint{margin:-4px 0 14px}
+.exchange-toggle{width:100%;min-height:44px;padding:8px 11px;background:#132c3c;border-color:#385e78;color:#c5e2ff;font-size:14px;line-height:1.35}
+.exchange-toggle[aria-pressed=true]{background:#12352e;color:var(--mint);border-color:#398473}
+#exchangeDetail{margin:0 0 12px}
+.empty{text-align:center;padding:58px 10px;color:var(--sub)}
+.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.empty-icon{display:grid;place-items:center;margin:0 auto 18px;width:54px;height:54px;font-size:26px;border-radius:14px;border:1px dashed #4b6573}
+.status{padding:16px;border-radius:13px;border:1px solid #355c50;background:#142e28}
+.status.remainder,.caution{background:#302718;border-color:#705531}
+.status.error{background:#392324;border-color:#825154}
+.status-label{color:var(--mint);font-size:12px;font-weight:660}
+.remainder .status-label,.remainder h3,.caution{color:var(--warn)}
+.error .status-label{color:var(--red)}
+.status h3{font-size:21px;line-height:1.42;margin:5px 0;overflow-wrap:anywhere}
+.status p{font-size:13px;color:#cbd6d8}
+.plan{border-top:1px solid #645338;margin-top:9px;padding-top:9px;font-size:16px;font-weight:620}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.stat{background:var(--inset);border-radius:10px;padding:12px;min-width:0}
+.stat-val{display:block;font-size:25px;line-height:1.35;overflow-wrap:anywhere}
+.stat-label{display:block}
+.total-line{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}
+.total-line b{font-size:16px;overflow-wrap:anywhere}
+.caution{border:1px solid #705531;border-radius:10px;font-size:13px;padding:10px 12px;margin-top:12px}
+.policy-note{margin-top:14px}
+.policy-note ul{list-style:none;padding:0;margin:4px 0}
+.policy-note li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.detail{margin-top:14px;border-top:1px solid var(--line)}
+.detail summary{padding:13px 0 9px;font-weight:600;font-size:14px;color:var(--mint)}
+.detail-scroll{overflow-x:auto}
+.rtable{white-space:nowrap;font-size:14px}
+.rtable td,.rtable th{padding:4px}
+.rtable tfoot{font-weight:700}
+.rtable .rate-col{display:none}
+.rtable.show-rate .rate-col{display:table-cell;color:var(--red)}
+.rtable .seat-cell{min-width:30px}
+.preset-row{padding:15px;border:1px solid var(--line);border-radius:12px;margin:14px 0;display:flex;gap:16px;align-items:flex-start}
+.preset-row.selected{background:#17332e;border-color:#4c8978}
+.preset-pick{width:44px;flex-shrink:0}
+.selected .preset-pick,.calc{background:var(--mint);color:#0b3029}
+.preset-fields{display:flex;flex:1;gap:16px;flex-wrap:wrap;min-width:0}
+.preset-field{display:grid;gap:5px;min-width:120px;max-width:260px;flex:1}
+.preset-field label,.settings-lead{font-size:13px;color:#c0cdd5}
+.unit-opts{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.unit-opts label{display:flex;align-items:center;gap:5px;white-space:nowrap;min-height:44px}
+.unit-opts input{width:18px;height:18px;accent-color:var(--mint)}
+.settings-actions{position:sticky;bottom:0;background:var(--panel);padding:10px 0}
+.help-content{max-width:760px;margin:auto}
+.help-content h3{font-size:16px;color:var(--mint);margin:20px 0 6px}
+.help-content p{font-size:14px;color:#c9d6df;margin:6px 0}
+.footer{text-align:center;margin-top:20px;font-size:11px}
+@media(max-width:940px){
+  .toolbar{flex-wrap:wrap;gap:12px}
+  #modeSelect{width:100%}
+  .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{padding:16px}
+  .header-actions button{padding:6px 11px}
 }
-
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}
+@media(max-width:760px), (max-height:500px) and (max-width:980px){
+  :root{--edge:12px;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--top:max(6px,var(--safe-top));--bottom:max(7px,var(--safe-bottom));--tap:44px}
+  body{padding:var(--top) var(--edge) var(--bottom);-webkit-text-size-adjust:100%}
+  body:has(.on-calc){overflow:hidden;padding:0}
+  .wrap.on-calc{position:fixed;top:var(--offset,0px);left:env(safe-area-inset-left);right:env(safe-area-inset-right);height:100vh;height:var(--vh,100dvh);max-width:650px;padding:var(--top) var(--edge) 0;overflow:hidden}
+  .desktop-only,.context .desktop-only,.on-calc .brand,.on-calc .footer,#inputHeading br,#inputHint{display:none}
+  .mobile-only{display:flex;align-items:center;justify-content:center}
+  .on-calc .topbar{position:absolute;right:var(--edge);top:var(--top);z-index:2}
+  .topbar{gap:6px;margin-bottom:12px}
+  .brand{gap:8px}
+  .brand-icon{display:none}
+  h1{font-size:19px}
+  .eyebrow{font-size:9px}
+  .version{font-size:10px;margin-left:6px}
+  .header-actions{gap:5px}
+  #hideBtn{width:44px}
+  .header-actions button{font-size:12px;padding:5px 8px}
+  .on-calc #helpBtn{width:58px;white-space:nowrap;padding:0}
+  .card{padding:14px;border-radius:14px}
+  #calcView,.workspace,#inputPanel{display:flex;flex-direction:column;min-height:0;align-items:stretch}
+  #calcView{height:100%;line-height:1.35}
+  .workspace,#inputPanel{flex:1;gap:0}
+  .card.toolbar,#inputPanel,#resultPanel{border:none;background:transparent;border-radius:0;padding:0;margin:0}
+  .toolbar{gap:7px 10px;align-items:center;flex:none;flex-wrap:wrap}
+  .roomy{--tap:48px}
+  .context{flex:1;gap:14px;margin-right:112px;min-width:0;line-height:1.28}
+  .context>div{min-width:0}
+  .context span{font-size:10px}
+  .context b{font-size:17px;overflow-wrap:anywhere}
+  .context b.large{font-size:12px}
+  #presetChip{font-size:12px;gap:6px;padding:4px 7px 4px 4px;background:#14222c}
+  #presetChipLabel{padding:5px 8px}
+  #modeSelect{width:100%}
+  .calc-toggle{padding:3px;gap:3px;border:1px solid #223441}
+  .calc-toggle button{min-height:44px;color:#b6c6d2;font-size:13px;font-weight:620;padding:5px 1px;border-radius:8px}
+  .calc-toggle button.active{background:#194237;border-color:#47816e;color:#9aebd2}
+  #prefNote:not(:empty){margin:3px 0;padding:3px 0;max-height:4em;overflow:auto;font-size:12px}
+  .section-head{margin:0;gap:6px;min-height:56px;flex:none}
+  #inputHeading{display:flex;align-items:baseline;gap:7px;min-width:0}
+  #inputHeading .muted{font-size:12px;font-weight:500;white-space:nowrap}
+  #seatCount{margin-left:0}
+  .input-total{font-size:23px;letter-spacing:-.02em}
+  .input-total.large{font-size:17px}
+  .input-actions{gap:5px}
+  .input-actions button{padding:0 9px;font-size:13px}
+  #clearBtn{color:#d3dfe6}
+  #brief{min-height:63px;padding:7px 11px;border-radius:11px;flex:none;align-items:stretch;flex-direction:column;gap:3px;background:#15242f;border:1px solid #2b414f;overflow-wrap:anywhere}
+  #briefTitle{font-size:17px;line-height:1.3}
+  #briefInfo{font-size:13px;color:#ccdae2;white-space:pre-line}
+  #briefInfo:empty{display:none}
+  #brief[data-state=ready]{background:#102f28;border-color:#225244;color:var(--mint)}
+  #brief[data-state=remainder],#brief[data-state=warn]{background:#302719;border-color:#674f2a;color:var(--warn)}
+  #brief[data-state=error]{background:#341e25;border-color:#7a4047;color:var(--red)}
+  #brief[data-state=remainder]{
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+    gap:12px;line-height:1.36
+  }
+  #brief[data-state=remainder] #briefTitle{white-space:nowrap;font-size:19px}
+  #brief[data-state=remainder] #briefInfo{
+    display:block;padding-left:12px;border-left:1px solid #745c38;
+    font-size:15px;font-weight:620;line-height:1.5;color:#ffeac1;text-wrap:balance
+  }
+  #briefOver:empty,#briefBet:empty{display:none}
+  #brief[data-state=remainder]:has(#briefBet:not(:empty)){row-gap:0}
+  #briefOver,#briefBet{font-size:13px;color:#e4c694;line-height:1.35}
+  #briefBet{border-left:1px solid #745c38;padding-left:12px}
+  #seats{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#455c6d transparent}
+  #inputTable{border-collapse:separate;border-spacing:0;height:100%}
+  #inputTable thead{position:sticky;top:0;background:var(--bg);z-index:1}
+  #inputTable th,#inputTable td{padding:0 4px}
+  #inputTable th{height:32px;font-size:12px}
+  #inputTable .unit{display:inline}
+  #inputTable th:first-child,#inputTable td:first-child{width:48px;padding-left:0}
+  #inputTable th:nth-child(2){width:35%}
+  #inputTable td{font-weight:670;font-size:20px;height:calc(var(--tap) + 2px);line-height:1.2;border-color:#23333f}
+  #inputTable td.long{font-size:14px}
+  #inputTable td:last-child,#inputTable th:last-child{padding-right:1px}
+  #inputTable tr:last-child td{border:0}
+  #inputTable .seat-num{font-size:17px;width:100%;min-height:var(--tap);color:#beccda}
+  #inputTable tr:focus-within .seat-num,#inputTable tr.current .seat-num{color:#98ead0;background:#142f2a}
+  #inputTable input{font-size:21px;padding:4px 9px;height:var(--tap);background:#101c26;border-color:#354b5b;border-radius:9px}
+  #inputTable input::placeholder{color:#5b7386}
+  #inputTable input.bad{background:#352718;border-color:var(--warn)}
+  #inputTable input:focus:not(.bad),#inputTable tr.current input:not(.bad){border-color:var(--mint);box-shadow:0 0 0 1px var(--mint) inset}
+  #errors{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);padding:0}
+  .input-foot{margin:0 calc(-1 * var(--edge));padding:9px var(--edge) var(--bottom);background:var(--panel);border-top:1px solid #354654;flex:none}
+  .input-foot:has(#exchangeToggle:not([hidden])){flex-wrap:wrap;row-gap:6px}
+  .input-foot #exchangeToggle{flex:0 0 100%;font-size:14px;padding:6px}
+  #calcView:not(.roomy) .input-foot:has(#exchangeToggle:not([hidden])){flex-wrap:nowrap;gap:5px}
+  #calcView:not(.roomy) #exchangeToggle{order:1;flex:0 0 56px;padding:1px;font-size:0}
+  #calcView:not(.roomy) #exchangeToggle::after{content:attr(data-short);white-space:pre;font-size:12px;line-height:1.4}
+  #calcView:not(.roomy) #resultJump{order:2;min-width:44px;padding-inline:6px}
+  .short-list .input-foot:has(#exchangeToggle:not([hidden])) .sums span{font-size:10px}
+  .short-list .input-foot:has(#exchangeToggle:not([hidden])) .sums b{font-size:15px}
+  .short-list .input-foot:has(#exchangeToggle:not([hidden])) .sums b.wide-total{font-size:13px}
+  .short-list .input-foot:has(#exchangeToggle:not([hidden])) .sums b.large{font-size:11px}
+  .entering #exchangeToggle{display:none}
+  .sums{flex:1;justify-content:space-between;gap:8px}
+  .sums>div{min-width:0;flex:1}
+  .sums span{display:block;color:#b0c3cf;font-size:12px}
+  .sums b{display:block;font-size:23px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .sums b.large{font-size:16px}
+  #resultJump,#editJump{color:var(--text);padding-inline:14px;font-size:14px;flex:none;border-color:#425563}
+  #resultPanel{display:none;overflow:auto;overscroll-behavior:contain;padding:0 0 var(--bottom);flex:1;min-height:0}
+  #calcView.show-detail #inputPanel{display:none}
+  #calcView.show-detail #resultPanel{display:block}
+  #resultPanel .section-head{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
+  #resultHeading{font-size:16px}
+  #modeHint{margin:0 0 10px}
+  .stat-val{font-size:22px}
+  .stat-label{font-size:11px}
+  .status{padding:13px}
+  .status h3{font-size:19px}
+  .empty{padding:22px 8px}
+  .preset-row{padding:9px;gap:10px}
+  .preset-fields{gap:10px}
+  .preset-field{min-width:90px}
+  .preset-field:last-child{flex-basis:100%}
+  .unit-opts{gap:6px 12px}
+  .settings-actions{gap:4px}
+  .settings-actions button{font-size:14px;padding:8px 10px}
+  .entering #entryBar{display:grid;grid-template-columns:.8fr 1.45fr 1.45fr 1fr;gap:6px;background:var(--panel);margin:0 calc(-1 * var(--edge));padding:6px var(--edge) var(--bottom)}
+  #entryBar button{padding:0 3px;white-space:nowrap;font-size:14px;border-color:#394e5e}
+  #nextSeat{background:var(--mint);color:#092d27}
+  #finishEntry{color:var(--mint);background:#18332f}
+  .entering .input-foot{padding-block:6px 0}
+  .entering .input-foot b{font-size:18px}
+  .entering #brief{min-height:42px}
+  .entering #briefInfo{display:none}
+  .entering #briefTitle{font-size:15px}
+  /* Each seat keeps the same row and the same four columns while typing. */
+  #inputTable .seat-num{display:grid;place-items:center}
+  .seat-num .number{display:grid;place-items:center;min-width:30px;height:30px;background:#1c2b37;border:1px solid #334553;border-radius:9px;color:#e2edf5;font-weight:720;line-height:1}
+  #inputTable tr.current .seat-num{background:transparent}
+  #inputTable tr.current .number{background:var(--mint);border-color:var(--mint);color:#083026}
+  #inputTable tr.current td{background:#112923}
+  #inputTable tr.current td:first-child{border-radius:9px 0 0 9px}
+  #inputTable tr.current td:last-child{border-radius:0 9px 9px 0}
+  .compact-entry .section-head,.compact-entry .input-foot{display:none}
+  .compact-entry #inputTable th{height:28px}
+  .compact-entry .bet-head{display:none}
+  .compact-entry #editingUnit{display:inline}
+  #editingUnit{overflow-wrap:anywhere;font-weight:600}
+  .compact-entry #entryUndo{display:inline-block;min-height:27px;width:100%;padding:0 3px;font-size:12px;color:var(--mint);border:0;border-radius:6px}
+  .compact-entry #entryBar{padding-block:4px}
+  .compact-entry #prefNote:not(:empty){max-height:2.6em}
+  .compact-entry .toolbar{gap:3px 9px}
+  .compact-entry .calc-toggle{padding:1px}
+  .wrap:has(.compact-entry){--top:max(2px,var(--safe-top))}
+  .low-space .toolbar{gap:2px 8px}
+  .low-space .calc-toggle{padding:0}
+  .low-space .section-head{min-height:45px}
+  .low-space #brief{min-height:44px;padding:4px 9px;gap:1px}
+  .low-space #briefTitle{font-size:15px}
+  .low-space #briefInfo{font-size:12px}
+  .low-space #inputTable th{height:25px}
+  .low-space .sums b{font-size:19px}
+  .low-space .input-foot{padding-top:4px}
+  .low-space #entryBar{padding-block:3px}
+  .very-low #briefInfo,.very-low .step{display:none}
+  .very-low #brief{min-height:30px}
+  .very-low .input-foot{padding-block:2px}
+  .very-low .sums span{font-size:10px}
+  .very-low #inputTable th{height:21px}
+  .very-low #inputTable tr{min-height:46px}
+  .very-low #prefNote:not(:empty){max-height:1.5em}
+  /* Put all three totals in the footer on a short phone. Keep 44px controls. */
+  .wrap:has(.short-list){--top:max(2px,var(--safe-top));--bottom:max(3px,var(--safe-bottom))}
+  .short-list #inputPanel{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:0 6px;grid-template-areas:"note actions" "seats seats" "foot foot"}
+  .short-list #inputPanel .section-head{grid-area:actions;min-height:44px}
+  .short-list #inputHeading{display:none}
+  .short-list #brief{grid-area:note;padding:3px 7px}
+  .short-list #briefTitle{font-size:14px}
+  .short-list #briefInfo{font-size:11px}
+  .short-list #seats{grid-area:seats}
+  .short-list #inputTable th{height:22px}
+  .short-list #inputTable td{height:45px}
+  .short-list .input-foot{grid-area:foot;gap:4px;padding-top:2px}
+  .short-list .sums{gap:4px}
+  .short-list .small-total{display:block}
+  .short-list .sums b{font-size:17px}
+  .short-list .sums b.large{font-size:13px}
+  .short-list .sums span{font-size:11px}
+  .short-list #resultJump{padding-inline:8px;font-size:13px;min-width:44px}
+  .short-list #inputPanel .input-actions button{font-size:12px;padding:0 7px}
+  .short-list .toolbar{gap:2px 8px}
+  .short-list .calc-toggle{border:0}
+  .low-space #brief[data-state=remainder]{padding-block:3px;gap:8px}
+  .low-space #brief[data-state=remainder] #briefTitle{font-size:16px}
+  .low-space #brief[data-state=remainder] #briefInfo{font-size:13px;padding-left:8px;line-height:1.35}
+  .short-list #brief[data-state=remainder]{gap:5px;padding-inline:5px}
+  .short-list #brief[data-state=remainder] #briefTitle{font-size:14px}
+  .short-list #brief[data-state=remainder] #briefInfo{font-size:12px;padding-left:5px}
+  .low-space #briefOver,.low-space #briefBet{font-size:11px}
+  .low-space #briefBet{padding-left:8px}
+  .short-list #briefBet{padding-left:5px}
+  /* A non-consecutive list of six or seven candidates wraps on a 320px
+     phone. Reserve two lines for it without shrinking the seat controls. */
+  .short-list #brief[data-state=remainder]:has(#briefBet:not(:empty)){padding-block:1px}
+  .short-list #brief[data-state=remainder]:has(#briefBet:not(:empty)) #briefInfo,
+  .short-list #briefOver,.short-list #briefBet{line-height:1.15}
+  /* Keep the first row stable as the operator edits a bet and an extra
+     appears or disappears. Multiple groups may need additional lines. */
+  .compact-entry #brief,.compact-entry #brief[data-state=remainder]{min-height:24px;border-radius:6px;padding:2px 7px;gap:8px}
+  .compact-entry #brief #briefTitle,.compact-entry #brief[data-state=remainder] #briefTitle{font-size:14px}
+  .compact-entry #brief[data-state=idle] #briefTitle{display:none}
+  .compact-entry #brief[data-state=idle] #briefInfo{display:block;font-size:12px}
+  .compact-entry #brief[data-state=remainder] #briefInfo{font-size:13px;line-height:1.3;padding-left:8px}
+  /* In the shortest keyboard view, use the header's space for the hint.
+     Leave the normal header available when it contains the undo button. */
+  .mini-head #brief:not([data-state=remainder]){display:none}
+  .mini-head #brief[data-state=remainder]{min-height:22px;padding-block:0}
+  .mini-head #brief[data-state=remainder] + #seats:has(#entryUndo[hidden]) thead{visibility:collapse}
+  /* On a short keyboard viewport the mode buttons share the top with hide.
+     Below the minimum row height only the seat list scrolls. */
+  .wrap:has(.tiny-entry) #helpBtn,.tiny-entry #presetChip,.tiny-entry .context{display:none}
+  .tiny-entry #modeSelect{width:calc(100% - 49px);margin:0;border:0}
+  .tiny-entry .calc-toggle button{font-size:12px;min-height:40px}
+  .wrap:has(.tiny-entry) #hideBtn{min-height:40px}
+  .tiny-entry #entryBar{padding-block:3px}
+  .tiny-entry #inputTable th{height:27px}
+  .tiny-entry #inputTable td{height:calc(var(--tap) + 1px);font-size:17px}
+  .tiny-entry #inputTable td.long{font-size:13px}
+  .tiny-entry #inputTable input{font-size:18px;padding-block:0;border-radius:7px}
+  .tiny-entry #inputTable .seat-num{border-radius:7px}
+  .tiny-entry #inputTable .number{height:28px;min-width:28px;font-size:16px;border-radius:7px}
+  .tiny-entry.very-low #entryBar{padding-block:2px}
+  .tiny-entry.very-low #entryBar button{min-height:40px}
+  .tiny-entry.very-low #inputTable th{height:22px}
+  .tiny-entry.very-low #inputTable td{height:var(--tap);border-bottom:0;box-shadow:inset 0 -1px #23333f}
+  .tiny-entry.very-low #entryUndo{min-height:22px}
+  .tiny-entry.very-low .calc-toggle button,.wrap:has(.tiny-entry.very-low) #hideBtn{min-height:34px}
 }
-
+@media(max-width:370px){
+  :root{--edge:8px}
+  .toolbar{column-gap:7px}
+  #presetChip{padding:0;gap:0;display:grid;font-size:10px;border:0;width:40px}
+  #presetChipLabel{font-size:14px;padding:3px 8px;border-radius:6px}
+  .context{gap:8px;margin-right:110px}
+  .context b{font-size:15px}
+  .calc-toggle button{font-size:12px}
+  #inputHeading{gap:4px}
+  #inputHeading .muted{font-size:11px}
+  #inputTable th:first-child{width:44px}
+  #inputTable th:nth-child(2){width:33%}
+  #inputTable th{font-size:11px}
+  #inputTable td{font-size:17px}
+  #inputTable input{font-size:18px;padding-inline:4px}
+  #inputTable td.long{font-size:12px}
+  #entryBar button{font-size:13px}
+  #briefTitle{font-size:16px}
+  #briefInfo{font-size:12px}
+  .sums b{font-size:19px}
+  .sums span{font-size:11px}
+  #resultJump{padding-inline:10px}
+  .compact-entry #editingUnit{font-size:11px}
+  .compact-entry #inputTable td.long{font-size:12px}
+  .input-actions button{font-size:12px;padding:5px}
+  .input-foot #exchangeToggle,#exchangeDetail{font-size:13px}
+  .card{padding:10px}
+  .input-total{font-size:20px}
+  .rtable{font-size:12px}
+}
 </style>
 </head>
-<body>
+<body class="covered">
 <div id="coverView"></div><button id="hideZone" aria-label="計算画面を表示"></button>
-<div class="wrap">
+<div class="wrap on-calc" inert>
 <header class="topbar">
-  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v1.6</span></h1></div></div>
+  <div class="brand"><div class="brand-icon" aria-hidden="true">÷</div><div><div class="eyebrow">TABLE TOOLS / GPT</div><h1>カット計算<span class="version">v2.9</span></h1></div></div>
   <div class="header-actions"><button id="helpBtn">使い方</button><button id="hideBtn" aria-label="計算画面を隠す"></button></div>
 </header>
 <main id="calcView">
   <div class="card toolbar">
-    <button id="presetChip" class="preset-chip" title="卓の設定を変更"><span id="presetChipLabel" class="preset-chip-label">A</span><span class="preset-chip-sub">卓の設定<br>変更する ↗</span></button>
-    <div class="context"><div class="context-item"><span>上限ベット</span><b id="limitDisplay">$3,000</b></div><div class="context-item"><span>最低保証 / 人</span><b id="guaranteeDisplay">$300</b></div></div>
-    <input id="limitInput" type="hidden" value="3000"><input id="guaranteeInput" type="hidden" value="300">
+    <button id="presetChip" aria-label="卓の設定を変更"><span id="presetChipLabel">A</span><span><span class="desktop-only">卓の</span>設定</span></button>
+    <div class="context"><div><span>上限<span class="desktop-only">ベット</span></span><b id="limitDisplay"></b></div><div><span>最低保証<span class="desktop-only"> / 人</span></span><b id="guaranteeDisplay"></b></div></div>
+    <div id="modeSelect" class="calc-toggle" role="group" aria-label="計算方式">
+      <button data-mode="high">高額配慮</button><button data-mode="latest">比例配分</button><button data-mode="old">従来方式</button><button data-mode="fair">$10単位</button>
+    </div>
   </div>
+  <p id="prefNote" class="errors" role="status"></p>
   <div class="workspace">
-    <section class="card input-card" aria-labelledby="inputHeading">
-      <div class="section-head"><div><div class="step">01 / INPUT</div><h2 id="inputHeading"><span class="muted">ベット合計</span><br><span id="inputTotal" class="input-total">$0</span></h2></div><div class="input-actions"><button id="undoBtn" hidden>元に戻す</button><button id="clearBtn">全てクリア</button></div></div>
-      <table id="inputTable"><thead><tr><th>席</th><th>ベット額<span class="unit">ドルで入力</span></th><th class="cut-head">共通カット</th></tr></thead><tbody></tbody></table>
+    <section id="inputPanel" class="card input-card" aria-labelledby="inputHeading" tabindex="-1">
+      <div class="section-head">
+        <h2 id="inputHeading"><span class="muted">ベット合計</span><br><span id="inputTotal" class="input-total">$0</span><span id="seatCount" class="muted"></span></h2>
+        <div class="input-actions"><button id="undoBtn" hidden>元に戻す</button><button id="clearBtn">全消去</button></div>
+      </div>
+      <div id="brief" class="mobile-only" role="status" aria-atomic="true">
+        <b id="briefTitle"></b><span id="briefInfo"></span>
+        <span id="briefOver"></span><span id="briefBet"></span>
+      </div>
+      <div id="seats">
+        <table id="inputTable">
+          <thead><tr>
+            <th scope="col" aria-label="席番号">席</th>
+            <th scope="col" aria-label="ベット額"><span class="bet-head">ベット<span class="unit"></span></span><span id="editingUnit"></span><button id="entryUndo" hidden>元に戻す</button></th>
+            <th scope="col" class="cut-head">カット</th><th scope="col" id="balanceHead">残る額</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <div class="errors" id="errors" role="alert"></div>
-      <div class="input-foot"><span class="hint" id="inputHint">$10刻み・空欄はベットなし</span><button class="mobile-result" id="resultJump">結果を見る ↓</button></div>
+      <div class="input-foot">
+        <span class="hint" id="inputHint"></span>
+        <button class="mobile-only exchange-toggle" id="exchangeToggle" hidden aria-controls="inputTable brief"></button>
+        <div class="mobile-only sums">
+          <div class="small-total"><span>ベット合計</span><b id="shortBet">—</b></div>
+          <div><span id="cutCaption">カット合計</span><b class="cutnum" id="cutSum">—</b></div>
+          <div><span id="leftCaption">残る合計</span><b class="effnum" id="leftSum">—</b></div>
+        </div>
+        <button class="mobile-only" id="resultJump" aria-controls="resultPanel">内訳</button>
+      </div>
+      <div id="entryBar" role="group" aria-label="入力する席の移動">
+        <button id="previousSeat">前</button>
+        <button id="skipSeat">1席飛ばす</button>
+        <button id="nextSeat">次の席</button>
+        <button id="finishEntry">完了</button>
+      </div>
     </section>
     <section class="card result-card" id="resultPanel" aria-labelledby="resultHeading" tabindex="-1">
-      <div class="mode-area"><div class="step">02 / RESULT</div><h2 id="resultHeading">カット結果</h2>
-        <div class="calc-toggle" role="group" aria-label="計算方式"><button type="button" data-mode="high">高額配慮</button><button type="button" data-mode="latest">比例配分</button><button type="button" data-mode="old">従来方式</button><button type="button" data-mode="fair">$10単位</button></div><p id="modeHint"></p>
-      </div><div id="res"></div>
+      <div class="section-head"><div><div class="step">RESULT</div><h2 id="resultHeading">カット結果</h2></div><button class="mobile-only" id="editJump">入力に戻る</button></div>
+      <p class="hint" id="modeHint"></p>
+      <button class="exchange-toggle" id="exchangeDetail" hidden aria-controls="res"></button>
+      <div id="res"></div>
     </section>
   </div>
 </main>
-<section id="helpView" hidden><div class="card help-content"><div class="step">GUIDE</div><h2>使い方</h2>
-<h3>1. 卓の設定を確認する</h3><p>上部に上限と最低保証を表示します。A〜Dの設定を使い分けられます。記号を押すと、上限・保証・入力単位を変更できます。</p>
-<h3>2. 席ごとのベットを入力する</h3><p>ドル入力なら $460 は「460」、100ドル換算なら「4.6」です。入力欄の見出しに単位を表示します。空欄と0はベットなし。金額は$10刻みです。</p>
-<h3>3. 共通カットと端数を確認する</h3><p><b>高額配慮・比例配分</b>は、入力欄の右に共通カットを表示します。同額席に配りきれない分は、黄色い結果欄で<b>候補席・選ぶ人数・追加カット額</b>を案内します。共通カットに追加する金額です。</p><p>例：$400×8席、上限$3,000なら共通カットは$0。8席のうち2人から$100ずつ追加でカットします。誰を選ぶかは現場で判断してください。</p>
-<h3>計算方式の違い</h3><p><b>高額配慮：</b>ベットの中央値（2席だけの場合は低い方）の2倍を超える高額席は、超えた部分に応じて負担を徐々に増やします。最低保証・同額席の公平さ・残額の逆転防止を守ります。<br><b>比例配分：</b>これまでのGPT標準です。チップ単位と最低保証を守り、最後の端数を人間が選びます。<br><b>従来方式：</b>四捨五入を基本に、残ったカットを人間が調整します。<br><b>$10単位：</b>$100チップの分割を許し、$10刻みで按分します。同額席は同じカットにし、ベットが大きいほどカット率も同じか高くします。最低保証と残額の順序も守り、上限ぴったりにできない場合は不足額を表示します。</p>
-<h3>操作のヒント</h3><p>入力表の席番号をタップすると、その席を消去できます。上部のベット合計は入力・消去に合わせて更新されます。「全てクリア」は直後に「元に戻す」で取り消せます。Enterで次の席へ進めます。詳細の内訳には各席のベット・残る額・カットを表示します。カット額はやわらかい赤、残る額は青です。席番号をタップすると、個別のカット率（カット額÷元のベット額、小数1桁）を表示・非表示にできます。追加カット前の割合です。</p><p>「隠す」で白い画面に切り替わります。右上をタップすると計算画面に戻れます。</p>
+<section id="helpView" hidden><div class="card help-content">
+  <div class="step">GUIDE</div><h2>使い方</h2>
+  <h3>1　卓の設定と入力単位を確認</h3>
+  <p>「卓の設定」でA〜Dを選び、上限・1人あたりの最低保証・入力単位を設定します。「この設定で計算」で全卓の変更を保存します。「変更を破棄」で取り消せます。保証を設けない場合は0を入力してください。</p>
+  <p>$460はドル入力なら「460」、100ドル換算なら「4.6」です。単位を切り替えてもベットの金額は変わりません。空欄と0は空席です。</p>
+  <p>金額欄を押すと、入力済みの金額をそのまま打ち替えられます。「次の席」かEnterで順に進みます。「1席飛ばす」は2つ先の席に移動します。間の席の金額は変わりません。入力中も席1から席8まで上から順に並びます。緑の番号が入力中の席です。画面が低いときは、移動した先の席まで表が自動でスクロールします。</p>
+  <h3>2　赤い金額を各席から取る</h3>
+  <p>まず表の<span class="cutnum">赤い金額</span>を取ります。同じベットの席は同じ金額です。$0の席からはまだ取りません。<span class="effnum">青い金額</span>はこの時点で各席に残る額です。</p>
+  <h3>3　端数があれば、候補の席から取る</h3>
+  <p>黄色い欄に、赤い金額に含まれない端数と候補席が出ます。どの席から取るかは現場で決めます。画面での指定は不要です。</p>
+  <p>席1・3の共通カットが各$60で、端数が$40なら、両方から$60ずつ取り、どちらか一方の有志からもう$40取ります。その席の合計は$100です。小さいチップが足りなければ、先に取ったその席の$60を$100チップと入れ替えても同じです。</p>
+  <p>端数が$200で「席1〜8から2席、各$100」なら、2席から$100ずつ取ります。候補が複数の組に分かれているときは、各行の金額をその組の中で取ります。</p>
+  <p>「席1 or 席3」は、どちらか1席から取るという意味です。画面下の合計と内訳は、赤い金額だけを取った時点の数字です。黄色い端数はまだ引いていません。内訳の席番号でカット率を表示できます。計算方式は表の上でいつでも切り替えられます。</p>
+  <h3>4　$10〜$90だけオーバーしたとき</h3>
+  <p>高額配慮と比例配分では、通常の計算でちょうど取れる場合はそのままです。足りない小さいチップを他の席から集める必要があるときは、最低保証を守れる最高額の席から$100を1枚だけ取ります。両替案は出ません。</p>
+  <p>上限$3,000で、席1が$400、席2が$610、席3と席4が各$1,000なら、超過は$10です。「端数 $100　席3 or 席4」のどちらか1人から$100を取ります。席1と席2はそのままです。候補が出たら現場で決めてください。</p>
+  <h3>5　それ以外の取りすぎを調整</h3>
+  <p>高額配慮と比例配分では、赤いカットと黄色い端数を足すと必要額を超えるときだけ、もう一度計算します。取りすぎが減る案では、有志にお願いする額を卓全体で$100以内に抑えます。「席2（有志）」のように候補が1人のときも本人に確認してください。黄色い端数は青い残額からまだ引いていません。</p>
+  <p>「席1〜3 各$10（有志）」なら、3席から各$10です。元の案で上限ちょうどの場合は、これまでどおり同額の数席から合わせて$100を超える端数を取ることがあります。</p>
+  <p>まだ余分に取る場合は、入力を終えると$10両替案のボタンが出ます。両替できるときは、カットを始める前に確認してください。同額で割り切れない分だけ有志1人につき$10をお願いします。「元の案に戻す」で見比べられます。使うのはどちらか一方です。普段の設定は変わりません。</p>
+  <h3>計算方式</h3>
+  <p><b>高額配慮</b>　比例配分を基に、突出した席に負担を移せるかを調べます。通常は中央値の2倍超、2席なら低い方の2倍超が対象です。保証より高い席から次の金額へ3倍を超える差があり、上に2人以上いる場合は、4倍まで段階的に高額側の負担を強めます。金額が変わった場合は比例との差を表示します。</p>
+  <p><b>比例配分</b>　最低保証を確保した上で、元のベットに比例する配分を目指します。<b>従来方式</b>　$100単位で四捨五入した配分に近づけ、カット額と残額の順序を守ります。</p>
+  <p>この3方式では$100チップを崩さず、元の$100未満の端数は$10単位で扱います。最低保証と上限は必ず守ります。手順4・5で取りすぎを減らす場合に限り、有志を含むカット額と残額の順序が最大$100入れ替わることがあります。赤いカット額の順は守ります。逆転の内容は「内訳」で確認できます。</p>
+  <p>高額配慮と比例配分では、中間の同じベットをできるだけ赤いカットだけでそろえます。2席でも、片方の端数$100をなくし、高額側を軽くできる場合があります。そろえるために中間のカット率が高額側を上回る差は2ポイントまでです。</p>
+  <p>中間が3席以上のときは、その一つ下のベットからも各$100を出すと端数や高額側の負担を減らせるか調べます。この調整では比例で割った額と最低保証を守ります。少額側のカット率が中間より最大約8.33ポイント高くなる場合があります。</p>
+  <p>上限$3,000、最低保証$300で、$400、$600が3席、$1,800なら、順に$100、各$100、$600です。最後が$1,700なら、$400の席は$0です。黄色い端数を引き受ける有志の分には率の制限はありません。</p>
+  <p><b>$10単位</b>　$100チップの分割を許し、同額は同じカット、異なる額はカット率の順序も必ず守ります。上限に届かない場合は余りを表示します。</p>
+  <h3>操作のヒント</h3>
+  <p>入力表の席番号でその席を消せます。1席の消去と全消去は直後に「元に戻す」で取り消せます。右上の空のボタンで白い画面に切り替わります。白い画面の右上をタップすると元に戻ります。</p>
 </div></section>
-<section id="settingsView" hidden><div class="card"><div class="step">TABLE SETTINGS</div><h2>卓の設定</h2><p class="settings-lead">A〜Dから使用する設定を選び、「この設定で計算」で反映します。</p><div id="presetList"></div><div id="settingsError" class="errors" role="alert"></div><div class="settings-actions"><button class="calc" id="settingsApply">この設定で計算</button></div></div></section>
-<footer class="footer">GPT版 v1.6 · 入力内容はこの端末で計算します</footer>
+<section id="settingsView" hidden><div class="card">
+  <div class="step">TABLE SETTINGS</div><h2>卓の設定</h2>
+  <p class="settings-lead">使う卓の記号を選んでください。上限は$10刻み、最低保証は$100刻みです。保証なしは0を入力します。</p>
+  <div id="presetList"></div>
+  <p class="setting-note">「この設定で計算」でA〜Dすべての編集を保存します。単位を変えると入力済みの数字も自動換算します。</p>
+  <div id="settingsError" class="errors" role="alert"></div>
+  <div class="settings-actions"><button id="settingsCancel">変更を破棄</button><button class="calc" id="settingsApply">この設定で計算</button></div>
+</div></section>
+<footer class="footer">GPT版 v2.9 · この端末だけで計算します</footer>
 </div>
-
 <script>
 const SEATS = 8;
-const INPUT_UNIT = 10;   // bets are computed in $10 steps (dollars)
-const UNIT100 = 100;     // cut granularity ($100 units)
+const INPUT_UNIT = 10;
+const UNIT100 = 100;
 let currentBetScale = 1;
-const CALCMODE_KEY = 'cut_gpt_calcmode';
-let calcMode = 'high';  // 'high' | 'latest' | 'old' | 'fair'
-let undoBets = null;
-let showSeatRate = false; // 元の版と同じ、席列タップで個人カット率を表示
-
-// ---- build input rows ----
-const tbody = document.querySelector('#inputTable tbody');
-for (let s = 1; s <= SEATS; s++) {
-  const tr = document.createElement('tr');
-  tr.innerHTML =
-    `<td><button type="button" class="seat-num" data-seat="${s}" aria-label="席${s}をクリア" title="タップでこの席をクリア">${String(s).padStart(2,'0')}</button></td>` +
-    `<td><input type="number" inputmode="decimal" data-bet data-seat="${s}" aria-label="席${s}のベット額" enterkeyhint="next" min="0" step="0.1" placeholder="-"></td>` +
-    `<td class="cut-cell" data-seat="${s}">—</td>`;
-  tbody.appendChild(tr);
-}
-
-// Claude版と同じく、入力表の席番号タップでその席をクリア
-tbody.addEventListener('click', e => {
-  const cell = e.target.closest('.seat-num');
-  if (!cell) return;
-  const inp = tbody.querySelector(`input[data-bet][data-seat="${cell.dataset.seat}"]`);
-  if (inp) { inp.value = ''; inp.classList.remove('bad'); }
-  undoBets = null; document.getElementById('undoBtn').hidden = true;
-  calculate();
-});
-
-const fmt = n => '$' + n.toLocaleString('en-US');
-
-// ---- validation ----
-function readBets() {
-  const inputs = document.querySelectorAll('input[data-bet]');
-  const bets = [];
-  const errors = [];
-  inputs.forEach(inp => {
-    inp.classList.remove('bad');
-    const raw = inp.value.trim();
-    if (inp.validity.badInput) { errors.push(`席${inp.dataset.seat}: 数値を入力してください`); inp.classList.add('bad'); return; }
-    if (raw === '') return;
-    const val = Number(raw);
-    const seat = Number(inp.dataset.seat);
-    if (val === 0) return;
-    if (!Number.isFinite(val) || val < 0) { errors.push(`席${seat}: 0以上の数を入力してください`); inp.classList.add('bad'); return; }
-    const scaled = val * currentBetScale;
-    const amt = Math.round(scaled / INPUT_UNIT) * INPUT_UNIT;
-    if (!Number.isSafeInteger(amt) || Math.abs(scaled - amt) > 0.000001) { errors.push(currentBetScale === 100 ? `席${seat}: ${raw} は0.1単位（=$10）で入力してください` : `席${seat}: ${raw} は10単位（=$10）で入力してください`); inp.classList.add('bad'); return; }
-    bets.push({ seat, amount: amt });
-  });
-  return { bets, errors };
-}
-
-const roundUnit = (x, u) => Math.round(x / u) * u;
 
 // ---- core computation (single pool) ----
-function computeSide(bets, L, GUARANTEE, allocation = 'proportional') {
+// All discrete quantities in the search are integer $10 units. A group is a
+// set of equal bets. Its final balances are x and x+d, never tied to seat order.
+function computeSide(bets, L, GUARANTEE, allocation = 'proportional', allowRelief = true) {
   const T = bets.reduce((s, b) => s + b.amount, 0);
-
-  if (bets.length === 0) return { state: 'none', T: 0 };
-
+  if (!bets.length) return { state: 'none', T: 0 };
+  if (!Number.isSafeInteger(L) || L <= 0 || L % INPUT_UNIT ||
+      !Number.isSafeInteger(GUARANTEE) || GUARANTEE < 0 || GUARANTEE % UNIT100 ||
+      !Number.isSafeInteger(T) || bets.some(b => !Number.isSafeInteger(b.amount) ||
+        b.amount <= 0 || b.amount % INPUT_UNIT || !Number.isSafeInteger((b.amount / INPUT_UNIT) * (T / INPUT_UNIT)))) {
+    return { state: 'invalid', T };
+  }
   if (T <= L) {
-    const rows = bets.map(b => ({ seat: b.seat, amount: b.amount, effective: b.amount, cut: 0, fixed: false }));
-    return { state: 'nocut', T, ratio: 1, rows, effectiveTotal: T, cutTotal: 0, diff: T - L };
+    const rows = bets.map(b => ({ seat:b.seat, amount:b.amount, effective:b.amount, cut:0, fixed:false }));
+    return { state:'nocut', T, ratio:1, rows, effectiveTotal:T, cutTotal:0, diff:T-L };
   }
+  const floorSum = bets.reduce((v,b) => v + Math.min(b.amount, GUARANTEE), 0);
+  if (floorSum > L) return { state:'overflow', T, floorSum };
 
-  // iterative constrained pro-rata with minimum guarantee floor -> rawEff (sums to L)
-  const floor = {};
-  bets.forEach(b => floor[b.seat] = Math.min(b.amount, GUARANTEE));
-
-  // overflow guard: if guaranteed floors alone exceed the limit, the cut is impossible
-  const floorSum = bets.reduce((s, b) => s + floor[b.seat], 0);
-  if (floorSum > L) {
-    return { state: 'overflow', T, floorSum };
-  }
-
-  let active = bets.slice();
-  const fixedSeats = new Set();
-  const rawEff = {};
-  let budget = L;
-  let ratio = L / T;
-
-  while (active.length > 0) {
-    const activeSum = active.reduce((s, b) => s + b.amount, 0);
-    ratio = budget / activeSum;
-    const newlyFixed = active.filter(b => b.amount * ratio < floor[b.seat]);
-    if (newlyFixed.length === 0) {
-      active.forEach(b => rawEff[b.seat] = b.amount * ratio);
-      break;
+  const fair = allocation === 'fair', high = allocation === 'high';
+  const chip = UNIT100 / INPUT_UNIT;
+  const ordered = bets.slice().sort((a,b) => a.amount-b.amount || a.seat-b.seat);
+  const groups = [];
+  for (const b of ordered) {
+    let g = groups[groups.length-1];
+    if (!g || g.amount !== b.amount) {
+      g = { amount:b.amount, v:b.amount/INPUT_UNIT, min:Math.min(b.amount,GUARANTEE)/INPUT_UNIT, seats:[] };
+      groups.push(g);
     }
-    newlyFixed.forEach(b => {
-      rawEff[b.seat] = floor[b.seat];
-      budget -= floor[b.seat];
-      fixedSeats.add(b.seat);
-    });
-    active = active.filter(b => !newlyFixed.includes(b));
+    g.seats.push(b.seat);
   }
 
-  // 高額配慮: 中央値の2倍を超えた部分だけ、残す額の重みを滑らかに圧縮。
-  // 元のベットを上限・最低保証を下限として、重み付きの有効額合計をLへ合わせる。
-  // w(a)=a (a<=H), H*(1+log(a/H)) (a>H)。境界で値・傾きとも連続。
-  // a/w(a)が非減少なので、カット額と残額の順序を保つ理想値になる。
-  let highBetPolicy = null;
-  if (allocation === 'high') {
-    const ordered = bets.slice().sort((a,b) => a.amount-b.amount || a.seat-b.seat);
-    const amounts = ordered.map(b => b.amount);
-    const middle = Math.floor(amounts.length / 2);
-    const median = amounts.length % 2 ? amounts[middle] : (amounts[middle-1] + amounts[middle]) / 2;
-    const reference = amounts.length === 2 ? amounts[0] : median;
-    const threshold = 2 * reference;
-    const affectedSeats = ordered.filter(b => b.amount > threshold).map(b => b.seat);
-    highBetPolicy = { median, reference, threshold, affectedSeats };
-    if (affectedSeats.length) {
-      const weights = ordered.map(b => b.amount <= threshold ? b.amount : threshold * (1 + Math.log(b.amount / threshold)));
-      let low = 0, high = Math.max(...ordered.map((b,i) => b.amount / weights[i]));
-      for (let step = 0; step < 80; step++) {
-        const scale = (low + high) / 2;
-        const total = ordered.reduce((sum,b,i) => sum + Math.min(b.amount, Math.max(floor[b.seat], scale * weights[i])), 0);
-        if (total < L) low = scale; else high = scale;
+  // The usual median can include the entire high tier. Also look for a gap
+  // above a non-guaranteed lower bet with at least two seats on the high side.
+  const n = bets.length;
+  const median = (ordered[Math.floor((n-1)/2)].amount + ordered[Math.floor(n/2)].amount)/2;
+  const reference = n === 2 ? ordered[0].amount : median;
+  const H = 2*reference;
+  const gaps = [];
+  for (let i=1; i<n-1; i++) {
+    const lower = ordered[i-1].amount;
+    if (lower > GUARANTEE && ordered[i].amount > 3*lower) {
+      const t = Math.min(1,ordered[i].amount/lower-3);
+      gaps.push({start:2*lower, strength:t*t*(3-2*t)});
+    }
+  }
+  const cluster = gaps.length ? gaps[0].start : Infinity;
+  const threshold = Math.min(H,cluster);
+  const affectedSeats = ordered.filter(b=>b.amount>threshold).map(b=>b.seat);
+
+  // Each bit says whether a suffix can have a given last digit ($10 units).
+  // Also enforce necessary digit transitions between nearby bet amounts.
+  // This prevents searching millions of identical whole-chip shifts.
+  const allDigits=(1<<chip)-1;
+  let suffixN=0, suffixBet=0;
+  for (let i=groups.length-1;i>=0;i--) {
+    const g=groups[i];
+    g.k=g.seats.length;
+    g.n=suffixN+=g.k;
+    g.bet=suffixBet+=g.k*g.v;
+    const next=groups[i+1];
+    const gap=next ? next.v-g.v : Infinity;
+    g.maxDigit=fair ? chip-1 : g.v%chip;
+    g.splits=[{d:0,h:0,extra:0}];
+    if (!fair) {
+      for (let d=1;d<=Math.min(chip,g.v-g.min);d++) {
+        for (let h=1;h<g.k;h++) g.splits.push({d,h,extra:h*d});
       }
-      const scale = (low + high) / 2;
-      ordered.forEach((b,i) => rawEff[b.seat] = Math.min(b.amount, Math.max(floor[b.seat], scale * weights[i])));
     }
-  }
-
-  // 同額グループごとに計算。最終端数だけ、差が$100以内のチップ合法な2額を許す。
-  // 同額内の誰に追加カットを振るかは確定せず、人数と候補席を返す。
-  // 異額グループ間は最小/最大の両端で比較し、どの候補を選んでも逆転させない。
-  const grouped = new Map();
-  bets.slice().sort((a, b) => a.amount - b.amount || a.seat - b.seat).forEach(b => {
-    if (!grouped.has(b.amount)) grouped.set(b.amount, []);
-    grouped.get(b.amount).push(b.seat);
-  });
-  const groups = Array.from(grouped, ([amount, seats]) => {
-    const ideal = (amount - rawEff[seats[0]]) / INPUT_UNIT;
-    const max = (amount - Math.min(amount, GUARANTEE)) / INPUT_UNIT;
-    const legal = [];
-    // 従来と同じ理想値±$300の探索範囲。
-    for (let c = Math.max(0, Math.floor(ideal) - 30); c <= Math.min(max, Math.ceil(ideal) + 30); c++) {
-      if (c % (UNIT100 / INPUT_UNIT) <= (amount % UNIT100) / INPUT_UNIT) legal.push(c);
-    }
-    return { amount: amount / INPUT_UNIT, seats, ideal, legal };
-  });
-  const required = (T - L) / INPUT_UNIT;
-  const cap = required + 90;
-  const memo = new Map();
-  function solve(i, prevMaxCut, prevMaxEffective) {
-    if (i === groups.length) return new Map([[0, { dev: 0 }]]);
-    const key = `${i}:${prevMaxCut}:${prevMaxEffective}`;
-    if (memo.has(key)) return memo.get(key);
-    const g = groups[i], count = g.seats.length;
-    const result = new Map();
-    for (let j = 0; j < g.legal.length; j++) {
-      const low = g.legal[j];
-      if (low < prevMaxCut) continue;
-      for (let highCount = 0; highCount < count; highCount++) {
-        const highs = highCount ? g.legal.slice(j + 1).filter(c => c - low <= UNIT100 / INPUT_UNIT) : [low];
-        for (const high of highs) {
-        if (g.amount - high < prevMaxEffective) continue;
-        const total = low * (count - highCount) + high * highCount;
-        if (total > cap) continue;
-        const dev = (count - highCount) * Math.abs(low - g.ideal) + highCount * Math.abs(high - g.ideal);
-        const sub = solve(i + 1, high, g.amount - low);
-        for (const [rest, entry] of sub) {
-          const sum = total + rest;
-          if (sum > cap) continue;
-          const score = dev + entry.dev;
-          if (!result.has(sum) || score < result.get(sum).dev) {
-            result.set(sum, { dev: score, low, high, highCount, rest });
+    g.mask=0;
+    g.options=[];
+    for (const split of g.splits) {
+      const {d,extra}=split;
+      split.nextMasks=[];
+      for (let digit=0; digit<=g.maxDigit; digit++) {
+        if ((digit+d)%chip>g.maxDigit || (g.min===g.v && digit!==g.v%chip)) continue;
+        let mask=next ? next.mask : 1;
+        if (gap<3*chip) {
+          // Let x and z be the minimum balances of two adjacent groups.
+          // Ordering requires x+d <= z and z+nextSpread <= x+gap.
+          mask=0;
+          for (const opt of next.options) {
+            const rise=d+(opt.digit-digit-d+2*chip)%chip;
+            if (rise+opt.spread<=gap) mask|=opt.mask;
           }
         }
+        if (!mask) continue;
+        split.nextMasks[digit]=mask;
+        const offset=(g.k*digit+extra)%chip;
+        const combined=((mask<<offset)|(mask>>(chip-offset)))&allDigits;
+        g.mask|=combined;
+        g.options.push({digit,spread:d,mask:combined});
+      }
+    }
+  }
+
+  // A continuous target is a preference, never a constraint on the total.
+  function setIdeal(total, protect) {
+    let lo=0, hi=1;
+    for (const g of groups) {
+      const a=g.amount;
+      let w=a;
+      if (protect && a>H) w=H*(1+Math.log(a/H));
+      // An emerging lower gap must not erase an existing gap above it.
+      // Apply only the strongest reduction at this bet, without stacking them.
+      const normal=w;
+      if (protect) for (const {start,strength} of gaps) {
+        if (a<=start) break;
+        const excess=a-start;
+        const capped=start+excess/(1+2*excess/start);
+        // Blend reciprocals so a tiny change in the lower bet cannot scale
+        // the adjustment by the entire size of a distant upper outlier.
+        if (capped<normal) w=Math.min(w,1/((1-strength)/normal+strength/capped));
+      }
+      g.weight=w/INPUT_UNIT;
+      hi=Math.max(hi,g.v/g.weight);
+    }
+    if (!protect) {
+      // In the proportional case the protected groups are always a prefix.
+      let budget=total;
+      for (const g of groups) {
+        lo=hi=budget/g.bet;
+        if (g.v*lo>=g.min) break;
+        budget-=g.k*g.min;
+      }
+    } else for (let j=0;j<65;j++) {
+      const k=(lo+hi)/2;
+      let sum=0;
+      for (const g of groups) sum+=g.k*Math.min(g.v, Math.max(g.min,k*g.weight));
+      if (sum<total) lo=k; else hi=k;
+    }
+    let tail=0;
+    for (let i=groups.length-1;i>=0;i--) {
+      const g=groups[i];
+      g.ideal=Math.min(g.v, Math.max(g.min,(lo+hi)*g.weight/2));
+      if (allocation==='old') g.ideal=Math.max(g.min,g.v-chip*Math.round((g.v-g.ideal)/chip+1e-10));
+      g.tail=tail;
+      tail+=g.ideal*g.k;
+    }
+    return (lo+hi)/2;
+  }
+
+  // The first allocation still minimizes the worst reversal. Allow only
+  // the specific pair of rates involved in an adjustment to cross.
+  const middleRatePoints=2;
+  const middleMinSeats=3;
+  const shareRateDivisor=12; // 100/400 - 100/600 = 1/12 of the bet
+  function optimize(total, initialLoss, baseline, splits=null) {
+    let best=null;
+    const path=[];
+    const eps=1e-7;
+    // The unmodified proportional plan attains the global minimum loss.
+    // Once a split is fixed, compare rates again inside that smaller set.
+    const fixedLoss=baseline&&!splits;
+    // High-tier comparisons use squared error, so one large shift is more
+    // costly than several small ones. Other modes keep absolute error.
+    // For the squared score one point is ($10)^2. On a tie prefer fewer
+    // manual groups, a smaller split, then more left for lower bets.
+    const cost=d=>baseline ? d*d : Math.abs(d);
+    const score=dev=>baseline ? Math.round(dev+eps) : dev;
+    // Holding just the maximum reversal fixed could move it to another
+    // pair. Compare each pair of red rates in exact integer $10 units.
+    function preservesCommonRates(i,y) {
+      const v=groups[i].v;
+      for (let j=0;j<i;j++) {
+        const lower=groups[j].v;
+        const gap=y*lower-path[j].y*v;
+        if (gap<=0 || gap<=splits[i].current*lower-splits[j].current*v) continue;
+        if (splits[j].sharesWith===i) {
+          // No more than half a chip of rounding at the middle bet and
+          // no wider than the observed 100/400 - 100/600 rate difference.
+          if (gap>Math.floor(lower*v/shareRateDivisor) || gap>lower*chip/2) return false;
+        } else if (!splits[j].equalize || gap>Math.floor(lower*v/(100/middleRatePoints))) return false;
+      }
+      return true;
+    }
+    function preferred(loss,dev,manual,spread) {
+      if (!best || loss!==best.loss) return !best || loss<best.loss;
+      if (Math.abs(score(dev)-score(best.dev))>eps) return score(dev)<score(best.dev);
+      if (manual!==best.manual) return manual<best.manual;
+      if (spread!==best.spread) return spread<best.spread;
+      for (let i=0;i<groups.length;i++) {
+        if (path[i].remaining!==best.parts[i].remaining) return path[i].remaining<best.parts[i].remaining;
+      }
+      return dev<best.dev-eps;
+    }
+    // minRate is the smallest retained fraction among all lower bets.
+    function visit(i,left,prevMax,prevCut,minRate,loss,dev,manual,spread) {
+      const g=groups[i], {v,k}=g;
+      const tailN=g.n-k, tailBet=g.bet-k*v;
+      const base=baseline && baseline.parts[i];
+      const limit=splits && splits[i];
+      const options=limit ? limit.options : g.splits;
+      const maxLoss=best ? best.loss : initialLoss;
+      // Every remaining balance is >= x. Every remaining cut is >= v-x,
+      // except the h larger balances of this very group.
+      const extraMax=limit ? options[0].extra : (k-1)*(fair ? 0 : chip);
+      // When the volunteer's extra is fixed, the common retained amount
+      // y=x+d (not the volunteer's x) bounds all following common rates.
+      const rise=limit ? options[0].d : 0;
+      const low=Math.max(g.min, prevMax, v-Math.floor((g.bet-left+extraMax)/g.n),
+        Math.ceil(((left-extraMax-maxLoss*tailBet)*v-rise*tailBet)/g.bet-1e-8),
+        base && g.amount<=threshold ? base.x : 0, limit ? limit.min : 0);
+      const top=Math.min(v-prevCut,Math.floor((minRate+maxLoss)*v+1e-8));
+      const upper=Math.min(top-rise,Math.floor(left/g.n),limit ? limit.max : v);
+      if (low>upper) return;
+      const pivot=Math.max(low,Math.min(upper,Math.round(g.ideal)));
+      const reach=Math.max(pivot-low,upper-pivot);
+      for (let dist=0;dist<=reach;dist++) {
+        // This bound only uses the distance of this group from its ideal.
+        if (best && (fixedLoss || loss>=best.loss) && score(dev+k*cost(Math.max(0,dist-1-(k>1?chip:0))))>score(best.dev)+eps) break;
+        for (let side=0;side<(dist?2:1);side++) {
+          const x=pivot+(side ? -dist : dist);
+          if (x<low || x>upper || x%chip>g.maxDigit) continue;
+          for (const {d,h,extra,nextMasks} of options) {
+            const y=x+d;
+            if (y>top) break;
+            if (y%chip>g.maxDigit) continue;
+            const remaining=left-k*x-extra;
+            if (remaining<tailN*y || remaining>tailBet-tailN*(v-x) ||
+                !(nextMasks[x%chip] & (1<<(remaining%chip)))) continue;
+            if (base) {
+              // Never take back money from a lower tier. A prefix of the
+              // sorted table must retain at least its proportional total.
+              if (remaining>base.remaining) continue;
+              if (g.amount<=threshold &&
+                  (y<base.y || (h<base.h && x<base.y))) continue;
+            }
+            const nextLoss=Math.max(loss,y/v-minRate);
+            const bound=best ? best.loss : initialLoss;
+            if (nextLoss>bound) continue;
+            if (limit && nextLoss>0 && !preservesCommonRates(i,y)) continue;
+            const nextRate=Math.min(minRate,(splits ? y : x)/v);
+            if (remaining>(nextRate+bound)*tailBet+1e-7) continue;
+            const nextDev=dev+(k-h)*cost(x-g.ideal)+h*cost(y-g.ideal);
+            // A convex cost is at least the cost of equal errors in the tail.
+            const tailCost=tailN?tailN*cost((remaining-g.tail)/tailN):0;
+            if (best && (fixedLoss || nextLoss>=best.loss) && score(nextDev+tailCost)>score(best.dev)+eps) continue;
+            const nextManual=manual+(d?1:0), nextSpread=spread+d;
+            path[i]={x,y,h,remaining};
+            if (limit?.protectedPart && !protectsGroup(g,limit.protectedPart,path[i])) continue;
+            if (tailN) {
+              visit(i+1,remaining,y,v-x,nextRate,nextLoss,nextDev,nextManual,nextSpread);
+            } else if (preferred(nextLoss,nextDev,nextManual,nextSpread)) {
+              best={loss:nextLoss,dev:nextDev,manual:nextManual,spread:nextSpread,parts:path.slice()};
+            }
+          }
         }
       }
     }
-    memo.set(key, result);
+    visit(0,total,0,0,1,0,0,0,0);
+    return best;
+  }
+
+  // Replay v1.6's ranking at the total found by the current solver. An
+  // unavailable total is not a reason to cut more or drop to the guarantee.
+  function legacySplit(total, protect) {
+    const required=T/INPUT_UNIT-total;
+    if (L/INPUT_UNIT-total>90) return null;
+    let budget=L, active=T;
+    const ideal=[];
+    for (const g of groups) {
+      const floor=g.min*INPUT_UNIT;
+      const kept=g.amount*(budget/active);
+      if (kept<floor) {
+        budget-=floor*g.k;
+        active-=g.amount*g.k;
+      }
+      ideal.push((g.amount-Math.max(floor,kept))/INPUT_UNIT);
+    }
+    // The old high-bet target is used only to identify the additional cuts.
+    // The current high-tier protection and ordinary allocation run separately.
+    if (protect && groups[groups.length-1].amount>H) {
+      const weights=groups.map(g=>g.amount<=H ? g.amount : H*(1+Math.log(g.amount/H)));
+      let lo=0, hi=Math.max(...groups.map((g,i)=>g.amount/weights[i]));
+      function balance(g,i,scale) {
+        return Math.min(g.amount,Math.max(g.min*INPUT_UNIT,scale*weights[i]));
+      }
+      for (let step=0;step<80;step++) {
+        const mid=(lo+hi)/2;
+        if(mid===lo||mid===hi)break;
+        let sum=0;
+        for (let i=0;i<groups.length;i++) {
+          const g=groups[i], kept=balance(g,i,mid);
+          for(let j=0;j<g.k;j++)sum+=kept;
+        }
+        if (sum<L)lo=mid;else hi=mid;
+      }
+      for(let i=0;i<groups.length;i++)ideal[i]=(groups[i].amount-balance(groups[i],i,(lo+hi)/2))/INPUT_UNIT;
+    }
+    // Bounds and traversal order are in $10 units. On equal cost v1.6
+    // visited the lowest common cut, then the fewest extra seats, then add.
+    const ranges=[], memo=[];
+    let lower=0,upper=0,tail=0;
+    for(let i=groups.length-1;i>=0;i--){
+      const g=groups[i];
+      const lo=Math.max(0,Math.floor(ideal[i])-30),hi=Math.min(g.v-g.min,Math.ceil(ideal[i])+30);
+      ranges[i]={lo,hi,lower,upper,tail};
+      lower+=lo*g.k;upper+=hi*g.k;tail+=ideal[i]*g.k;
+      memo[i]=new Map();
+    }
+    const end={dev:0};
+    function solve(i,left,prevCut,prevKept){
+      const g=groups[i], k=g.k;
+      const {lo,hi,lower,upper,tail}=ranges[i];
+      const min=Math.max(lo,prevCut,Math.ceil((left-upper-(k-1)*chip)/k));
+      const max=Math.min(hi,g.v-prevKept,Math.floor((left-lower)/k),Math.floor(left/g.n));
+      if(min>max)return null;
+      // At most 62 values per group in the old window. prevCut and
+      // prevKept only restrict the minimum and maximum legal cuts here.
+      const limit=Math.min(hi,g.v-prevKept);
+      const key=left*4096+(min-lo)*64+(limit-lo);
+      const cache=memo[i];
+      if(cache.has(key))return cache.get(key);
+      let best=null;
+      const pivot=Math.max(min,Math.min(max,Math.round(ideal[i])));
+      const last=i===groups.length-1;
+      for(let step=0;step<=Math.max(max-pivot,pivot-min);step++){
+        for(let side=0;side<(step?2:1);side++){
+          const base=pivot+(side?step:-step);
+          if(base<min||base>max||base%chip>g.maxDigit)continue;
+          const rest=left-base*k;
+          for(let count=0;count<k;count++){
+            const minAdd=count?Math.max(1,Math.ceil((rest-upper)/count)):0;
+            const maxAdd=count?Math.min(chip,limit-base,Math.floor((rest-lower)/count)):0;
+            for(let d=minAdd;d<=maxAdd;d++){
+              if((base+d)%chip>g.maxDigit)continue;
+              const next=rest-count*d;
+              if(next<lower||next>upper)continue;
+              const local=(k-count)*Math.abs(base-ideal[i])+count*Math.abs(base+d-ideal[i]);
+              if(best&&local+Math.abs(next-tail)>best.dev+1e-7)continue;
+              const suffix=last?end:solve(i+1,next,base+d,g.v-base);
+              if(!suffix)continue;
+              const dev=local+suffix.dev;
+              if(!best||dev<best.dev||(dev===best.dev&&
+                 (base<best.base||(base===best.base&&(count<best.count||(count===best.count&&d<best.d)))))){
+                best={base,count,d,dev,suffix};
+              }
+            }
+          }
+        }
+      }
+      cache.set(key,best);
+      return best;
+    }
+    let node=solve(0,required,0,0);
+    if(!node)return null;
+    const result=[];
+    for(const g of groups){
+      const {base,count,d}=node;
+      result.push({y:g.v-base,d,h:count?g.k-count:0});
+      node=node.suffix;
+    }
     return result;
   }
-  const root = solve(0, 0, 0);
-  let best = Infinity;
-  for (const total of root.keys()) if (total >= required && total < best) best = total;
-  const cut = {}, manualPlan = [];
-  if (Number.isFinite(best)) {
-    let prevMaxCut = 0, prevMaxEffective = 0, remaining = best;
-    groups.forEach((g, i) => {
-      const entry = solve(i, prevMaxCut, prevMaxEffective).get(remaining);
-      g.seats.forEach(seat => cut[seat] = entry.low * INPUT_UNIT);
-      if (entry.highCount) manualPlan.push({ seats: g.seats.slice(), count: entry.highCount,
-        add: (entry.high - entry.low) * INPUT_UNIT });
-      prevMaxCut = entry.high;
-      prevMaxEffective = g.amount - entry.low;
-      remaining = entry.rest;
+
+  // Each candidate in a group has the same red cut. A volunteer may have
+  // a higher rate after the extra, but the red rates must not get worse.
+  function rateLoss(parts, common) {
+    let minRate=1, loss=0;
+    for (let i=0;i<groups.length;i++) {
+      const {x,y,h}=parts[i], v=groups[i].v;
+      // If everyone in this group volunteered, no final y remains.
+      loss=Math.max(loss,(!common&&!h?x:y)/v-minRate);
+      minRate=Math.min(minRate,(common ? y : x)/v);
+    }
+    return loss;
+  }
+
+  // Copy only the group, count and amount of each extra. The current
+  // optimizer still chooses the common cuts, with the same target total.
+  function withSplit(original, target, baseline) {
+    if (!target || target.every(({d,h},i)=>{
+      const p=original.parts[i];
+      return p.y-p.x===d && p.h===h;
+    })) return original;
+    // A switch from one group to another counts as a single transfer.
+    // No individual red cut should move by more than the extras moved.
+    let added=0, removed=0;
+    for (let i=0;i<groups.length;i++) {
+      const {d,h}=target[i], p=original.parts[i], k=groups[i].k;
+      const delta=(k-h)*d-(k-p.h)*(p.y-p.x);
+      if (delta>0) added+=delta;
+      else removed-=delta;
+    }
+    const moved=Math.max(added,removed);
+    // Also keep y between the two releases' common balances. In
+    // particular, a red cut shared by both releases must stay fixed.
+    const splits=target.map(({y,d,h},i)=>{
+      const current=original.parts[i].y;
+      const min=Math.max(current-moved,Math.min(y,current))-d;
+      const max=Math.min(current+moved,Math.max(y,current))-d;
+      return {current,min,max,
+        options:groups[i].splits.filter(s=>s.d===d && s.h===h)};
     });
+    const updated=optimize(total,rateLoss(original.parts,true),baseline,splits);
+    if (updated) updated.loss=rateLoss(updated.parts,false);
+    return updated;
+  }
+
+  function protectsGroup(g,p,b) {
+    return p.remaining<=b.remaining && (g.amount>threshold ||
+      (p.x>=b.x && p.y>=b.y && (p.h>=b.h || p.x>=b.y)));
+  }
+
+  function protectsLowerBets(candidate, proportional) {
+    return candidate && groups.every((g,i)=>protectsGroup(g,candidate.parts[i],proportional.parts[i]));
+  }
+
+  function middleSplit(p,i) {
+    return p.x!==p.y && groups[i].k>=middleMinSeats && i>0 && i<groups.length-1;
+  }
+
+  function preferCommon(candidate,best) {
+    if (!best || candidate.manual!==best.manual) return !best || candidate.manual<best.manual;
+    if (candidate.commonLoss!==best.commonLoss) return candidate.commonLoss<best.commonLoss;
+    return candidate.dev<best.dev;
+  }
+
+  // Start from the v2.5 result. Leave smaller bets and every other
+  // volunteer instruction alone. The middle group stays between its
+  // previous two cuts. First try to balance within the selected groups.
+  // If that fails, the higher seats can absorb or refund the difference
+  // in ONE direction, at most one chip each, within the removed extras.
+  function equalizeMiddle(source,baseline,protectedPlan=null) {
+    const eligible=[];
+    source.parts.forEach((p,i)=>{if (middleSplit(p,i)) eligible.push(i);});
+    if (!eligible.length) return null;
+    // A table of eight can have at most two such middle groups.
+    let best=null;
+    for (let mask=(1<<eligible.length)-1;mask>0;mask--) {
+      const selected=eligible.filter((i,j)=>mask&(1<<j));
+      if (best && selected.length<best.equalized.length) continue;
+      for (const direction of [0,1,-1]) {
+        let budget=0;
+        const limits=source.parts.map(({x,y,h},i)=>{
+          const g=groups[i], d=y-x;
+          if (selected.includes(i)) {
+            const extra=(g.k-h)*d, kept=g.k*x+h*d;
+            budget+=extra;
+            const min=Math.max(x,Math.ceil((kept-extra)/g.k));
+            return {current:y,equalize:true,min,max:y,options:[g.splits[0]]};
+          }
+          const shift=d?0:direction*Math.min(chip,Math.floor(budget/g.k));
+          return {current:y,min:x+Math.min(0,shift),max:x+Math.max(0,shift),
+            options:g.splits.filter(s=>s.d===d && s.h===h)};
+        });
+        if (protectedPlan) limits.forEach((limit,i)=>{limit.protectedPart=protectedPlan.parts[i];});
+        // The integer pair test in optimize includes the exact boundary.
+        const candidate=optimize(total,middleRatePoints/100+1e-12,baseline,limits);
+        if (!candidate) continue;
+        candidate.equalized=selected.map(i=>({amount:groups[i].amount,seats:groups[i].seats}));
+        candidate.commonLoss=candidate.loss;
+        candidate.loss=rateLoss(candidate.parts,false);
+        if (preferCommon(candidate,best)) best=candidate;
+        if (direction===0) break;
+      }
+    }
+    return best;
+  }
+
+  // Use the required cut at the table, not the total after chip rounding,
+  // as the budget for any new contribution from a lower bet.
+  const tableUnits=T/INPUT_UNIT, excessUnits=(T-L)/INPUT_UNIT;
+  function quotaRoom(g,cut) {
+    return g.v*excessUnits-cut*tableUnits;
+  }
+
+  // Work from the current red amounts. Only the selected group can lose
+  // its volunteer step. The remaining candidate groups stay untouched.
+  function fieldChoice(source,baseline,protectedPlan=null) {
+    let best=null;
+    for (let i=1;i<groups.length-1;i++) {
+      const g=groups[i],p=source.parts[i],d=p.y-p.x;
+      if (g.k<2 || (d && d!==chip)) continue;
+      const pair=g.k===2, lower=groups[i-1], b=source.parts[i-1];
+      const red=g.v-p.y, lowerCut=lower.v-b.y+chip;
+      if (pair) {
+        // Both take the volunteer's cut only if rounding UP is at least
+        // as close to the group's proportional share as rounding down.
+        if (!d || quotaRoom(g,red)<chip*tableUnits/2) continue;
+      } else {
+        // Keep the middle red cut. A lower group can join for one chip
+        // each only inside its quota, guarantee and the same chip band.
+        if (b.x!==b.y || b.y-chip<lower.min || quotaRoom(lower,lowerCut)<0 ||
+            lowerCut>red || red-lowerCut>=chip) continue;
+        if (d ? lower.k>g.k-p.h : source.manual) continue;
+      }
+      const extra=(g.k-p.h)*d;
+      // Positive means more to take from the upper bets. A negative
+      // balance refunds them. No seats on the same side trade chips.
+      const balance=extra-(pair ? g.k*d : lower.k*chip);
+      const limits=source.parts.map(({x,y,h},j)=>{
+        const group=groups[j];
+        const fixed=value=>({current:y,min:value,max:value,options:[group.splits[0]]});
+        if (j===i) return {...fixed(pair?x:y),equalize:pair};
+        if (!pair && j===i-1) return {...fixed(y-chip),sharesWith:i};
+        const shift=j>i && x===y ? -Math.sign(balance)*Math.min(chip,Math.floor(Math.abs(balance)/group.k)) : 0;
+        let max=x+Math.max(0,shift);
+        // With no volunteers to remove, only refund the part a higher
+        // seat is already paying above its own proportional share.
+        if (!d && shift>0) max=Math.max(x,Math.min(max,group.v-Math.ceil(group.v*excessUnits/tableUnits)));
+        return {current:y,min:x+Math.min(0,shift),max,
+          options:group.splits.filter(s=>s.d===y-x && s.h===h)};
+      });
+      if (protectedPlan) limits.forEach((limit,j)=>{limit.protectedPart=protectedPlan.parts[j];});
+      const maxGap=pair ? middleRatePoints/100 : 1/shareRateDivisor;
+      const candidate=optimize(total,maxGap+1e-12,baseline,limits);
+      if (!candidate) continue;
+      const current=source.equalized||[];
+      candidate.equalized=current.some(e=>e.amount===g.amount)?current:
+        [...current,{amount:g.amount,seats:g.seats}].sort((a,b)=>a.amount-b.amount);
+      if (!pair) candidate.sharedCut={amount:lower.amount,seats:lower.seats,middle:g.amount};
+      candidate.commonLoss=candidate.loss;
+      candidate.loss=rateLoss(candidate.parts,false);
+      if (preferCommon(candidate,best)) best=candidate;
+    }
+    return best;
+  }
+
+  // Resolve the two displayed modes together. A protected lower seat must
+  // never pay more in high mode just because proportional was simplified.
+  function resolveModes(before,adjusted,choose) {
+    setIdeal(total,false);
+    let proportional=choose(before,null) || before;
+    setIdeal(total,true);
+    let protectedPlan=choose(adjusted,proportional) || adjusted;
+    if (!protectsLowerBets(protectedPlan,proportional)) {
+      protectedPlan=choose(adjusted,before) || adjusted;
+      setIdeal(total,false);
+      proportional=choose(before,null,protectedPlan) || before;
+    }
+    return [proportional,protectedPlan];
+  }
+
+  // The first feasible total is globally maximal. The guaranteed floors
+  // themselves are feasible, including for the ordered-rate $10 mode.
+  let total=L/INPUT_UNIT, plan, ratio;
+  for (;total>=floorSum/INPUT_UNIT;total--) {
+    if (!(groups[0].mask & (1<<(total%chip)))) continue;
+    ratio=setIdeal(total,false);
+    plan=optimize(total,0,null);
+    if (!plan && !fair) plan=optimize(total,1,null);
+    if (plan) break;
+  }
+  if (!plan) throw new Error('配分を確認できません');
+  const normal=plan;
+  const useSplit=!fair && allocation!=='old' && groups.some(g=>g.k>1 && g.v>g.min);
+  const target=useSplit ? legacySplit(total,false) : null;
+  let proportional=withSplit(normal,target,null) || normal;
+  let standard=normal;
+  // Resolve a conflict in both modes the same way, so the comparison in
+  // the UI always uses the plan shown when switching to proportional.
+  const canEqualize=useSplit && proportional.parts.some(middleSplit);
+  const hasMiddle=useSplit && groups.some((g,i)=>i>0 && i<groups.length-1 && g.k>=2 && g.v>g.min);
+  const canShare=hasMiddle && groups.some((g,i)=>i>0 && i<groups.length-1 &&
+    (g.k>=middleMinSeats || (g.k===2 && proportional.parts[i].y-proportional.parts[i].x===chip)));
+  // A bet at/below its guarantee contributes no usable small chips.
+  // If the last digit cannot be paid, the next whole chip is a lower
+  // bound on the cut even with both amount orderings relaxed.
+  const checkExcess=allowRelief&&!fair&&allocation!=='old'&&total<L/INPUT_UNIT;
+  // Keep the ordinary plan if its red cuts and volunteers already add
+  // up to the overage. Otherwise a $10–$90 overage can be settled by
+  // one $100 chip at the top bet. The threshold uses the original T-L.
+  const topBet=groups[groups.length-1];
+  const initialCut=T-total*INPUT_UNIT;
+  const singleChip=checkExcess && T-L<UNIT100 && initialCut>=UNIT100 &&
+    topBet.v-topBet.min>=chip;
+  const digit=(T-L)/INPUT_UNIT%chip;
+  const loose=checkExcess?groups.reduce((a,g)=>a+(g.v>g.min?g.k*g.maxDigit:0),0):0;
+  const ceiling=L/INPUT_UNIT-(digit>loose?chip-digit:0);
+  const canImprove=checkExcess&&!singleChip&&ceiling>total;
+  let protectedChoice;
+  if (affectedSeats.length && (high || canImprove || proportional!==normal || canEqualize || canShare)) {
+    setIdeal(total,true);
+    standard=optimize(total,normal.loss,normal);
+    if (!standard) throw new Error('高額配慮の比較に失敗しました');
+    const highTarget=useSplit && groups[groups.length-1].amount>H ? legacySplit(total,true) : target;
+    let adjusted=withSplit(standard,highTarget,proportional);
+    if (!protectsLowerBets(adjusted,proportional)) {
+      if (protectsLowerBets(standard,proportional)) adjusted=standard;
+      else {
+        proportional=normal;
+        adjusted=withSplit(standard,highTarget,normal) || standard;
+      }
+    }
+    if (proportional.parts.some(middleSplit) || adjusted.parts.some(middleSplit))
+      [proportional,adjusted]=resolveModes(proportional,adjusted,equalizeMiddle);
+    if (hasMiddle)
+      [proportional,adjusted]=resolveModes(proportional,adjusted,fieldChoice);
+    protectedChoice=adjusted;
+    plan=high ? adjusted : proportional;
   } else {
-    // 探索範囲内に解がなければ、安全な保証床までのカットを提示する。
-    bets.forEach(b => cut[b.seat] = b.amount - floor[b.seat]);
+    if (canEqualize) proportional=equalizeMiddle(proportional,null) || proportional;
+    if (canShare) proportional=fieldChoice(proportional,null) || proportional;
+    protectedChoice=plan=proportional;
   }
-  const rows = bets.map(b => ({ seat: b.seat, amount: b.amount,
-    effective: b.amount - cut[b.seat], cut: cut[b.seat],
-    fixed: GUARANTEE > 0 && floor[b.seat] === GUARANTEE && cut[b.seat] === b.amount - floor[b.seat] && cut[b.seat] > 0
-  }));
-  const effectiveTotal = rows.reduce((sum, r) => sum + r.effective, 0);
-  const cutTotal = T - effectiveTotal;
-  const manualCutTotal = manualPlan.reduce((sum, p) => sum + p.count * p.add, 0);
-  return { state: 'cut', T, ratio, rows, effectiveTotal, cutTotal, diff: effectiveTotal - L,
-    remainder: Math.max(0, effectiveTotal - L), manualPlan, manualCutTotal,
-    finalEffectiveTotal: effectiveTotal - manualCutTotal, searchFallback: !Number.isFinite(best),
-    ...(highBetPolicy ? { highBetPolicy } : {}) };
-}
-
-// ---- core computation: 旧版（四捨五入＋大ベット席からの足し込み＋逆転ガード） ----
-// index.html の computeSide を逐語コピー（関数名のみ computeSideOld に変更）。
-// 戻り値の形は computeSide と同一なので renderSide でそのまま描画できる。
-function computeSideOld(bets, L, GUARANTEE) {
-  const T = bets.reduce((s, b) => s + b.amount, 0);
-
-  if (bets.length === 0) return { state: 'none', T: 0 };
-
-  if (T <= L) {
-    const rows = bets.map(b => ({ seat: b.seat, amount: b.amount, effective: b.amount, cut: 0, fixed: false }));
-    return { state: 'nocut', T, ratio: 1, rows, effectiveTotal: T, cutTotal: 0, diff: T - L };
+  // A strict result can leave money unused after *all* extras. Start from
+  // its actual red cuts, with one chip as the table-wide budget for extras
+  // and independently for any increase in seats' final cuts. Amounts and
+  // balances stay ordered in red. In a second, refund-only search, allow a
+  // balance to cross when nobody has to pay more than in the strict plan.
+  function recover(original, goal, refund, guard) {
+    const before=original.parts, red=[], path=[], tail=[];
+    let best=null, minimum=0;
+    for(let i=groups.length-1;i>=0;i--){
+      const g=groups[i];
+      tail[i]=minimum;
+      minimum+=g.k*Math.max(g.min,before[i].y-(refund?0:chip));
+    }
+    // Match equal bets by their sorted cuts, never by the seat number.
+    function increase(i,x,y,h) {
+      const g=groups[i], b=before[i];
+      let amount=0;
+      for(let j=0;j<g.k;j++)amount+=Math.max(0,(j<b.h?b.y:b.x)-(j<h?y:x));
+      return amount;
+    }
+    function floor(){return guard?goal:best?best.total:total+1;}
+    // First avoid widening red rate gaps, then minimize added burden,
+    // volunteer dollars, groups and heads. The last tie favors lower bets.
+    function prefer(kept,gap,raised,add,count,people,loss) {
+      if(!best||kept!==best.total)return !best||kept>best.total;
+      if(gap!==best.gap)return gap<best.gap;
+      if(raised!==best.raised)return raised<best.raised;
+      if(add!==best.add)return add<best.add;
+      if(count!==best.count)return count<best.count;
+      if(people!==best.people)return people<best.people;
+      if(loss!==best.loss)return loss<best.loss;
+      for(let i=0;i<groups.length;i++){
+        if(path[i].remaining!==best.parts[i].remaining)return path[i].remaining<best.parts[i].remaining;
+      }
+      return false;
+    }
+    // Compare the attained total and an optimistic cost for a partial
+    // prefix. Later groups cannot undo a rate gap or an increased cut.
+    function competitive(kept,gap,raised,add=0) {
+      if(raised>(refund?0:chip))return false;
+      if(!best||kept>best.total)return true;
+      if(kept<best.total)return false;
+      if(gap!==best.gap)return gap<best.gap;
+      if(raised!==best.raised)return raised<best.raised;
+      return add<=best.add;
+    }
+    function extras(i,remaining,owed,raised,count,people,kept,add,gap) {
+      const g=groups[i], {k}=g, y=red[i];
+      const last=i+1===groups.length;
+      function take(d,number) {
+        const h=d?k-number:0, x=y-d;
+        const cost=raised+increase(i,x,y,h);
+        if(!competitive(kept,gap,cost,add))return;
+        const rest=remaining-k*y+d*number;
+        const part={x,y,h,remaining:rest};
+        if(guard&&!protectsGroup(g,part,guard.parts[i]))return;
+        path[i]=part;
+        const nc=count+(d?1:0), np=people+number;
+        if(!last)extras(i+1,rest,owed-d*number,cost,nc,np,kept,add,gap);
+        else{
+          const loss=rateLoss(path,false);
+          if(prefer(kept,gap,cost,add,nc,np,loss))
+            best={parts:path.slice(),total:kept,raised:cost,add,count:nc,people:np,loss,gap};
+        }
+      }
+      if(!owed||!last)take(0,0);
+      // One instruction per group. Several different bets may each
+      // have a single spare $10. They share the same table-wide budget.
+      if(!owed)return;
+      for(let c=1;c<=Math.min(k,owed);c++){
+        const end=Math.min(y-g.min,Math.floor(owed/c));
+        for(let d=last?Math.ceil(owed/c):1;d<=end;d++){
+          // The volunteer can pay from the chips still in front of them.
+          if(d===chip||d<=y%chip)take(d,c);
+        }
+      }
+    }
+    function common(i,soFar,prevKept,prevCut,gap,raised) {
+      const g=groups[i],{v,k}=g,b=before[i];
+      // All following red cuts are at least this group's cut. The lower
+      // bound on following balances is different in the refund pass.
+      const low=Math.max(g.min,refund?b.y:Math.max(prevKept,b.y-chip),
+        v-Math.floor((g.bet+soFar-floor()-(refund?0:1))/g.n));
+      const high=Math.min(v-prevCut,b.y+chip,Math.floor((goal+chip-soFar-tail[i])/k),
+        refund?v:Math.floor((goal+chip-soFar)/g.n));
+      next:for(let y=high;y>=low;y--){
+        if(y%chip>g.maxDigit)continue;
+        let wider=gap;
+        for(let j=0;j<i;j++){
+          const w=groups[j].v;
+          const diff=y*w-red[j]*v;
+          if(diff<=0||diff<=b.y*w-before[j].y*v)continue;
+          if(diff>Math.floor(v*w/(100/middleRatePoints)))continue next;
+          wider=Math.max(wider,diff/(v*w));
+        }
+        const cost=raised+increase(i,y,y,0), amount=soFar+k*y;
+        if(!competitive(goal,wider,cost,Math.max(0,amount+tail[i]-goal)))continue;
+        red[i]=y;
+        if(i+1<groups.length)common(i+1,amount,y,v-y,wider,cost);
+        else{
+          const first=Math.max(refund?0:1,amount-goal);
+          for(let add=first;add<=chip&&amount-add>=floor();add++){
+            const kept=amount-add;
+            if(!competitive(kept,wider,cost,add))break;
+            extras(0,kept,add,0,0,0,kept,add,wider);
+          }
+        }
+        if(best&&best.total===goal&&!best.gap&&!best.raised&&!best.add&&!best.loss)return;
+      }
+    }
+    common(0,0,0,0,0,0);
+    return best;
   }
-
-  // iterative constrained pro-rata with minimum guarantee floor -> rawEff (sums to L)
-  const floor = {};
-  bets.forEach(b => floor[b.seat] = Math.min(b.amount, GUARANTEE));
-
-  // overflow guard: if guaranteed floors alone exceed the limit, the cut is impossible
-  const floorSum = bets.reduce((s, b) => s + floor[b.seat], 0);
-  if (floorSum > L) {
-    return { state: 'overflow', T, floorSum };
+  function improve(original,goal,guard) {
+    const regular=recover(original,goal,false,guard);
+    const refund=recover(original,goal,true,guard);
+    if(!regular||!refund)return regular||refund;
+    if(regular.total!==refund.total)return regular.total>refund.total?regular:refund;
+    if(regular.gap!==refund.gap)return regular.gap<refund.gap?regular:refund;
+    if(regular.raised)return refund;
+    // Prefer no extra step when it also keeps the final amounts as close
+    // to their original order as the plan with volunteers.
+    function crossing(parts) {
+      let loss=0, kept=0, cut=0;
+      parts.forEach(({x,y,h},i)=>{
+        const v=groups[i].v, upper=h?y:x;
+        loss=Math.max(loss,kept-x,cut-(v-upper));
+        kept=Math.max(kept,upper);
+        cut=Math.max(cut,v-x);
+      });
+      return loss;
+    }
+    return !refund.add&&crossing(refund.parts)<=crossing(regular.parts)?refund:regular;
   }
-
-  let active = bets.slice();
-  const fixedSeats = new Set();
-  const rawEff = {};
-  let budget = L;
-  let ratio = L / T;
-
-  while (active.length > 0) {
-    const activeSum = active.reduce((s, b) => s + b.amount, 0);
-    ratio = budget / activeSum;
-    const newlyFixed = active.filter(b => b.amount * ratio < floor[b.seat]);
-    if (newlyFixed.length === 0) {
-      active.forEach(b => rawEff[b.seat] = b.amount * ratio);
+  const firstPlan=plan, firstTotal=total;
+  let relief=null;
+  if(singleChip&&initialCut>UNIT100){
+    // The top tier is the only source. Leave its red column untouched
+    // in a tie, so choosing a volunteer cannot depend on seat order.
+    const parts=groups.map(g=>{
+      const take=g===topBet?chip:0;
+      return {x:g.v-take,y:g.v-(g.k===1?take:0),h:take?g.k-1:0};
+    });
+    plan=proportional={parts,loss:0};
+    relief={saved:initialCut-UNIT100,raised:0};
+    total=(T-UNIT100)/INPUT_UNIT;
+    ratio=setIdeal(total,false);
+  }else if(canImprove){
+    const same=proportional.parts.every(({x,y,h},i)=>{
+      const p=protectedChoice.parts[i];
+      return x===p.x&&y===p.y&&h===p.h;
+    });
+    for(let goal=ceiling;goal>total;){
+      const base=improve(proportional,goal,null);
+      if(!base)break;
+      const protectedPlan=same?base:improve(protectedChoice,base.total,base);
+      if(!protectedPlan){goal=base.total-1;continue;}
+      plan=high?protectedPlan:base;
+      proportional=base;
+      relief={saved:(base.total-total)*INPUT_UNIT,raised:plan.raised*INPUT_UNIT};
+      total=base.total;
+      ratio=setIdeal(total,false);
       break;
     }
-    newlyFixed.forEach(b => {
-      rawEff[b.seat] = floor[b.seat];
-      budget -= floor[b.seat];
-      fixedSeats.add(b.seat);
+  }
+  let highBetPolicy=null;
+  if (high) {
+    const before=proportional;
+    const changes=[],commonChanges=[];
+    groups.forEach((g,i)=>{
+      const b=before.parts[i], p=plan.parts[i];
+      // y is each seat's balance before the additional take. Compare the
+      // red amounts displayed by the two modes, including every equal bet.
+      const commonDelta=(b.y-p.y)*g.k*INPUT_UNIT;
+      if(commonDelta)commonChanges.push({seats:g.seats,amount:g.amount,delta:commonDelta});
+      const delta=((b.x-p.x)*g.k+(b.y-b.x)*b.h-(p.y-p.x)*p.h)*INPUT_UNIT;
+      if (delta) changes.push({seats:g.seats,amount:g.amount,delta});
     });
-    active = active.filter(b => !newlyFixed.includes(b));
+    highBetPolicy={median,reference,threshold,affectedSeats,changes,commonChanges,cluster:Number.isFinite(cluster)?cluster:null};
+  }
+  function display(parts,kept,ratio) {
+    const cut={}, manualPlan=[];
+    groups.forEach((g,i)=>{
+      const {x,y,h}=parts[i];
+      for (const seat of g.seats) cut[seat]=(g.v-y)*INPUT_UNIT;
+      if (x!==y) manualPlan.push({seats:g.seats.slice(),count:g.k-h,add:(y-x)*INPUT_UNIT});
+    });
+    const rows=bets.map(b=>({seat:b.seat,amount:b.amount,effective:b.amount-cut[b.seat],cut:cut[b.seat],
+      fixed:GUARANTEE>0 && b.amount-cut[b.seat]===GUARANTEE && cut[b.seat]>0}));
+    const effectiveTotal=rows.reduce((s,r)=>s+r.effective,0);
+    const cutTotal=T-effectiveTotal,diff=effectiveTotal-L;
+    const manualCutTotal=manualPlan.reduce((s,p)=>s+p.count*p.add,0);
+    if (effectiveTotal-manualCutTotal!==kept*INPUT_UNIT) throw new Error('合計が一致しません');
+    return {state:'cut',T,ratio,rows,effectiveTotal,cutTotal,diff,remainder:Math.max(0,diff),
+      manualPlan,manualCutTotal,finalEffectiveTotal:kept*INPUT_UNIT,searchFallback:false};
   }
 
-  // The cut amount itself is the rounded quantity ($100 units). The remaining
-  // effective bet is derived as bet - cut, so it stays on a $10 step.
-  const betOf = {}; bets.forEach(b => betOf[b.seat] = b.amount);
-  const maxCut = {}; bets.forEach(b => maxCut[b.seat] = b.amount - floor[b.seat]); // floor keeps eff >= guarantee
-  const cut = {};
-
-  // 1) per-seat cut: guarantee-fixed seats keep bet - floor (not rounded);
-  //    others round the proportional cut to $100 (四捨五入, .50 up), clamped to [0, maxCut].
-  bets.forEach(b => {
-    if (fixedSeats.has(b.seat)) {
-      cut[b.seat] = maxCut[b.seat];
-    } else {
-      const r = roundUnit(betOf[b.seat] - rawEff[b.seat], UNIT100);
-      cut[b.seat] = Math.max(0, Math.min(r, maxCut[b.seat]));
-    }
-  });
-
-  const cutSum = () => bets.reduce((s, b) => s + cut[b.seat], 0);
-  const required = T - L; // total that must be cut so effective <= L
-
-  // 2) 旧版の方針＝「最終カットは人間の判断」。
-  //    四捨五入で割り切れずに残った端数を、機械が勝手に最大ベット席へ押し付けると、
-  //    同額ベットの中でも席番号の若い人だけが余分に切られて不公平になる（例: 席1だけ$100）。
-  //    そこでここでは自動で足し込まず、端数は remainder として残し、候補席を提示して
-  //    人間が手でカットする方式にする（候補の算出は単調性ガードの後で行う）。
-
-  // 3) defensive monotonicity guard: bigger bet must not get a smaller cut.
-  //    Bump the larger-bet seat by $100 (stays <= limit) until order is restored.
-  let guard = 0;
-  while (guard++ <= bets.length * bets.length) {
-    let fixed = false;
-    for (const a of bets) {
-      for (const b of bets) {
-        if (a.amount > b.amount && cut[a.seat] < cut[b.seat] && cut[a.seat] < maxCut[a.seat]) {
-          cut[a.seat] = Math.min(cut[a.seat] + UNIT100, maxCut[a.seat]);
-          fixed = true;
+  // Only refund the excess in the original ordered plan. Re-running the
+  // separate fair mode can transfer hundreds of dollars between tiers.
+  // Split a group's total into equal $10 cuts plus at most $10 per extra
+  // seat. Adjacent extrema validate every volunteer choice at once.
+  function exchangeOffer(){
+    const target=L/INPUT_UNIT, factor=setIdeal(target,high&&affectedSeats.length>0);
+    const memo=groups.map(()=>new Map());
+    const groupCut=(g,p)=>g.k*(g.v-p.x)-p.h*(p.y-p.x);
+    function solve(i,left,prevCut,prevKept,order){
+      const g=groups[i],{v,k}=g;
+      const source=groupCut(g,firstPlan.parts[i]), now=groupCut(g,plan.parts[i]);
+      let least=prevCut;
+      if(i&&order){
+        const lower=groups[i-1].v;
+        const compare=order==='full'?prevCut:lower-prevKept;
+        least=Math.max(least,Math.ceil(compare*v/lower));
+      }
+      const low=Math.max(k*least,source-left);
+      // No group pays more than in the first plan. Also cap each seat at
+      // one chip above the currently visible red amount, even inside ties.
+      const top=Math.min(source,k*(v-prevKept),k*(v-plan.parts[i].y+chip));
+      if(low>top)return null;
+      const key=order+'/'+left+'/'+low+'/'+top;
+      if(memo[i].has(key))return memo[i].get(key);
+      let best=null;
+      for(let debit=low;debit<=top;debit++){
+        const balance=left-(source-debit);
+        const extra=debit%k, y=v-Math.floor(debit/k), x=y-(extra?1:0);
+        const next=i+1<groups.length?solve(i+1,balance,v-x,y,order):
+          balance?null:{raised:0,lines:0,volunteers:0,error:0};
+        if(!next)continue;
+        const raised=next.raised+Math.max(0,debit-now);
+        const lines=next.lines+(extra?1:0), volunteers=next.volunteers+extra;
+        const error=next.error+(k-extra)*(y-g.ideal)**2+extra*(x-g.ideal)**2;
+        if(!best||raised<best.raised||raised===best.raised&&(
+          lines<best.lines||lines===best.lines&&(
+          volunteers<best.volunteers||volunteers===best.volunteers&&error<best.error))){
+          best={x,y,h:extra?k-extra:0,next,raised,lines,volunteers,error};
         }
       }
+      memo[i].set(key,best);
+      return best;
     }
-    if (!fixed) break;
-  }
-
-  // 3b) 有効ベット逆転ガード: ベットが多い席の有効ベットが、それより少ないベットの
-  //      席を下回ってはいけない。起きたら削りすぎなので大ベット席のカットを$100戻す。
-  //      （戻す＝減らす方向だけ。戻した分はすべて remainder=人間判断へ回る）
-  let eg = 0;
-  while (eg++ <= bets.length * bets.length) {
-    let f = false;
-    for (const a of bets) {
-      for (const b of bets) {
-        if (a.amount > b.amount &&
-            (a.amount - cut[a.seat]) < (b.amount - cut[b.seat]) &&
-            cut[a.seat] >= UNIT100) {
-          cut[a.seat] -= UNIT100;
-          f = true;
-        }
-      }
+    const refund=target-firstTotal;
+    let node=solve(0,refund,0,0,'full')||solve(0,refund,0,0,'red')||solve(0,refund,0,0,null);
+    if(!node)return null;
+    const parts=[];
+    for(const g of groups){
+      const {x,y,h}=node;
+      parts.push({x,y,h});
+      node=node.next;
     }
-    if (!f) break;
+    const loss=rateLoss(parts,false);
+    return {...display(parts,target,factor),...(loss>0?{rateGap:loss*100}:{}),exchanged:true};
   }
-
-  // 3c) 端数を機械が安全な範囲で $100 ずつ自動カットし、最後の ≤$100 を人間判断に残す。
-  //     各 $100 は安全なときだけ切る: トップ席（=余地のある最大ベット席）が単独で、
-  //     切っても自分より少なく賭けた席の有効ベットを下回らず（逆転回避）、保証床を割らないとき。
-  //     同額トップが複数・逆転が出る・残りが $100 以下になったら止めて人間判断（remainder）へ。
-  let g3c = 0;
-  while ((required - cutSum()) > UNIT100 && g3c++ <= bets.length * bets.length) {
-    const room3c = bets.filter(b => cut[b.seat] < maxCut[b.seat]);
-    if (room3c.length === 0) break;
-    const top3c = Math.max.apply(null, room3c.map(b => b.amount));
-    const tops3c = room3c.filter(b => b.amount === top3c);
-    if (tops3c.length !== 1) break;                  // 同額トップ複数 → 人間判断へ（不公平回避）
-    const s = tops3c[0].seat;
-    const newEff = tops3c[0].amount - (cut[s] + UNIT100);
-    let safe = (cut[s] + UNIT100) <= maxCut[s];       // 保証床を割らない
-    for (const b of bets) {                           // 自分より少なく賭けた席を下回らない（逆転回避）
-      if (b.amount < tops3c[0].amount && newEff < (b.amount - cut[b.seat])) safe = false;
-    }
-    if (!safe) break;
-    cut[s] += UNIT100;
-  }
-
-  // 3d) 整列の戻し: ここまでで残った「逆転」を、機械が確定せず人間判断(remainder)へ回す。
-  //     逆転を生む席のカットを、チップを割らない範囲(cut%100 ≦ bet%100)・保証床を割らない
-  //     範囲で $10 刻みに“控えめに戻す”。減算のみなので必ず停止し、最悪でもカットを $0 まで
-  //     戻せば逆転は必ず消える（戻した分は step4 の remainder に乗り、人間が手でカットする）。
-  const effOf = s => betOf[s] - cut[s];
-  const chipOK = (s, v) => v >= 0 && v <= maxCut[s] && (v % UNIT100) <= (betOf[s] % UNIT100);
-  const reduceTo = (s, target) => {                  // cut[s] を target 以下のチップ合法な最大値へ
-    let v = Math.min(cut[s], target);
-    while (v >= 0 && !chipOK(s, v)) v -= INPUT_UNIT;
-    if (v >= 0 && v < cut[s]) { cut[s] = v; return true; }
-    return false;
-  };
-  let g3d = 0;
-  while (g3d++ <= bets.length * bets.length * 8) {
-    let changed = false;
-    for (const a of bets) {
-      for (const b of bets) {
-        if (a.amount <= b.amount) continue;
-        // カット逆転: 多く賭けた a のカットが小さい → 少ない b のカットを cut[a] 以下へ戻す
-        if (cut[a.seat] < cut[b.seat] && reduceTo(b.seat, cut[a.seat])) changed = true;
-        // 有効ベット逆転: 多く賭けた a の有効が小さい → a のカットを下げ eff[a] ≧ eff[b] にする
-        if (effOf(a.seat) < effOf(b.seat) &&
-            reduceTo(a.seat, betOf[a.seat] - effOf(b.seat))) changed = true;
-      }
-    }
-    if (!changed) break;
-  }
-
-  // 4) 人間が決める端数（remainder）と、その「均等な切り方」を助言する。
-  //    remainder = まだ切り切れていない額（これを人間が手でカットすれば上限ちょうどになる）。
-  //    助言 = 端数を「有効ベットが高い席」から $10 刻みで均等に配る。各 $10 は、保証床を割らず・
-  //    $100チップを割らず（cut%100 ≦ bet%100）・逆転を生まないときだけ。結果 suggest=[{seat,add}]。
-  //    cut[] は変えない（＝確定は人間。同額上位席へ均等に切る案を提示するだけ）。
-  const remainder = Math.max(0, required - cutSum());
-  let suggest = [];
-  if (remainder > 0) {
-    const add = {}; bets.forEach(b => add[b.seat] = 0);
-    const effWith = b => b.amount - cut[b.seat] - add[b.seat];
-    let rem = remainder, gR = 0;
-    while (rem >= INPUT_UNIT && gR++ < 100000) {
-      let pick = null, pickEff = -1;
-      for (const b of bets) {
-        const nv = cut[b.seat] + add[b.seat] + INPUT_UNIT;
-        if (nv > maxCut[b.seat]) continue;                  // 保証床を割らない
-        if ((nv % UNIT100) > (b.amount % UNIT100)) continue; // $100チップを割らない
-        const newEff = b.amount - nv;
-        let safe = true;                                     // 自分より少なく賭けた席を下回らない
-        for (const o of bets) {
-          if (o.seat !== b.seat && o.amount < b.amount && newEff < effWith(o)) { safe = false; break; }
-        }
-        if (!safe) continue;
-        if (effWith(b) > pickEff) { pickEff = effWith(b); pick = b; } // 有効が最も高い席へ
-      }
-      if (!pick) break;
-      add[pick.seat] += INPUT_UNIT; rem -= INPUT_UNIT;
-    }
-    suggest = bets.filter(b => add[b.seat] > 0)
-                  .map(b => ({ seat: b.seat, add: add[b.seat] }))
-                  .sort((a, b) => a.seat - b.seat);
-  }
-  const candSeats = suggest.map(s => s.seat);
-
-  // a seat pushed down to its guarantee floor (by the bump/guard steps) is also
-  // guarantee-bound: mark it 保障 so its non-$100 cut (= bet - 保障) is explained.
-  const rows = bets.map(b => ({
-    seat: b.seat, amount: b.amount,
-    effective: b.amount - cut[b.seat], cut: cut[b.seat],
-    fixed: fixedSeats.has(b.seat) ||
-           (GUARANTEE > 0 && floor[b.seat] === GUARANTEE && cut[b.seat] === maxCut[b.seat] && cut[b.seat] > 0),
-    cand: candSeats.indexOf(b.seat) >= 0
-  }));
-  const effectiveTotal = rows.reduce((s, r) => s + r.effective, 0);
-  const cutTotal = rows.reduce((s, r) => s + r.cut, 0);
-  const diff = effectiveTotal - L; // + : over limit (= 人間が手でカットする端数), - : under limit
-
-  return { state: 'cut', T, ratio, rows, effectiveTotal, cutTotal, diff, remainder, candSeats, suggest };
+  const exchange=checkExcess&&!singleChip&&total<L/INPUT_UNIT?exchangeOffer():null;
+  const result=display(plan.parts,total,ratio);
+  return {...result,
+    ...(singleChip?{singleChip:true}:{}),
+    ...(relief?{relief}:plan!==(high?standard:normal) ? {remainderAdjusted:true,minimumRateGap:normal.loss*100} : {}),
+    ...(plan.equalized ? {equalized:plan.equalized,commonRateGap:plan.commonLoss*100} : {}),
+    ...(plan.sharedCut ? {sharedCut:plan.sharedCut} : {}),
+    ...(plan.loss>0 ? {rateGap:plan.loss*100} : {}),
+    ...(fair?{rateOrdered:true,rateRemainder:Math.max(0,-result.diff),candSeats:[]}:{}),
+    ...(exchange?{exchange}:{}),
+    ...(highBetPolicy?{highBetPolicy}:{})};
 }
 
-// ---- $10単位: 同額同カット・ベット昇順のカット率/額/残額の逆転防止 ----
-// 上限内で総カット最小を優先。割り切れない不足額を人間判断で戻す案内はしない。
-function computeSideFair(bets, L, GUARANTEE) {
-  const T = bets.reduce((s, b) => s + b.amount, 0);
-
-  if (bets.length === 0) return { state: 'none', T: 0 };
-
-  if (T <= L) {
-    const rows = bets.map(b => ({ seat: b.seat, amount: b.amount, effective: b.amount, cut: 0, fixed: false }));
-    return { state: 'nocut', T, ratio: 1, rows, effectiveTotal: T, cutTotal: 0, diff: T - L };
-  }
-
-  const floor = {};
-  bets.forEach(b => floor[b.seat] = Math.min(b.amount, GUARANTEE));
-
-  const floorSum = bets.reduce((s, b) => s + floor[b.seat], 0);
-  if (floorSum > L) {
-    return { state: 'overflow', T, floorSum };
-  }
-
-  // 保証床つき反復比例按分 -> rawEff（実数, 合計=L, ベット昇順で非減少）
-  let active = bets.slice();
-  const rawEff = {};
-  let budget = L;
-  let ratio = L / T;
-
-  while (active.length > 0) {
-    const activeSum = active.reduce((s, b) => s + b.amount, 0);
-    ratio = budget / activeSum;
-    const newlyFixed = active.filter(b => b.amount * ratio < floor[b.seat]);
-    if (newlyFixed.length === 0) {
-      active.forEach(b => rawEff[b.seat] = b.amount * ratio);
-      break;
-    }
-    newlyFixed.forEach(b => {
-      rawEff[b.seat] = floor[b.seat];
-      budget -= floor[b.seat];
-    });
-    active = active.filter(b => !newlyFixed.includes(b));
-  }
-
-  // 同額席をまとめ、カット率・カット額・残額の順序を守る$10単位の配分を探索。
-  // 理想カット±$300、必要カット+$900の範囲で、総カット最小→比例配分との誤差最小。
-  const grouped = new Map();
-  bets.slice().sort((a,b) => a.amount-b.amount || a.seat-b.seat).forEach(b => {
-    if (!grouped.has(b.amount)) grouped.set(b.amount, []);
-    grouped.get(b.amount).push(b.seat);
-  });
-  const groups = Array.from(grouped, ([amount,seats]) => ({
-    amount: amount / INPUT_UNIT, seats,
-    ideal: (amount - rawEff[seats[0]]) / INPUT_UNIT,
-    max: (amount - floor[seats[0]]) / INPUT_UNIT
-  }));
-  const required = (T-L) / INPUT_UNIT;
-  const memo = new Map();
-  function solve(i, prevCut) {
-    if (i === groups.length) return new Map([[0, {dev:0}]]);
-    const key = `${i}:${prevCut}`;
-    if (memo.has(key)) return memo.get(key);
-    const g = groups[i], prev = groups[i-1];
-    const lo = Math.max(0, Math.floor(g.ideal)-30,
-      prev ? Math.ceil(prevCut*g.amount/prev.amount) : 0);
-    const hi = Math.min(g.max, Math.ceil(g.ideal)+30,
-      prev ? prevCut+g.amount-prev.amount : g.max);
-    const result = new Map();
-    for (let c=lo; c<=hi; c++) {
-      // 整数の交差積で、浮動小数点誤差による率の逆転を防ぐ。
-      if (prev && c*prev.amount < prevCut*g.amount) continue;
-      const sub = solve(i+1,c), total = c*g.seats.length;
-      for (const [rest, entry] of sub) {
-        const sum = total+rest;
-        if (sum > required+90) continue;
-        const dev = g.seats.length*Math.abs(c-g.ideal)+entry.dev;
-        if (!result.has(sum) || dev < result.get(sum).dev) result.set(sum,{dev,c,rest});
-      }
-    }
-    memo.set(key,result);
-    return result;
-  }
-  const root = solve(0,0);
-  let best = Infinity;
-  for (const total of root.keys()) if (total >= required && total < best) best = total;
-  const cut = {}, eff = {}, candSeats = [];
-  if (Number.isFinite(best)) {
-    let prevCut=0, remaining=best;
-    groups.forEach((g,i) => {
-      const entry=solve(i,prevCut).get(remaining);
-      g.seats.forEach(seat => cut[seat]=entry.c*INPUT_UNIT);
-      prevCut=entry.c; remaining=entry.rest;
-    });
-  } else {
-    // 共通の保証床は率・カット額・残額の順序をすべて守る安全な配分。
-    bets.forEach(b => cut[b.seat]=b.amount-floor[b.seat]);
-  }
-  bets.forEach(b => eff[b.seat]=b.amount-cut[b.seat]);
-
-  const amtOf = {}; bets.forEach(b => amtOf[b.seat] = b.amount);
-  const isGuarFixed = (s) => GUARANTEE > 0 && floor[s] === GUARANTEE && cut[s] === (amtOf[s] - floor[s]) && cut[s] > 0;
-  const rows = bets.map(b => ({
-    seat: b.seat, amount: b.amount,
-    effective: eff[b.seat], cut: cut[b.seat],
-    fixed: isGuarFixed(b.seat),
-    cand: candSeats.indexOf(b.seat) >= 0
-  }));
-  const effectiveTotal = rows.reduce((s, r) => s + r.effective, 0);
-  const cutTotal = rows.reduce((s, r) => s + r.cut, 0);
-  const diff = effectiveTotal - L; // 率順序や同額の制約で上限を下回ったとき diff<0
-
-  return { state: 'cut', T, ratio, rows, effectiveTotal, cutTotal, diff,
-    rateOrdered: true, rateRemainder: Math.max(0,-diff), candSeats, searchFallback: !Number.isFinite(best) };
+// Same safety constraints, different initial rounding preference.
+function computeSideOld(bets,L,GUARANTEE) {
+  return computeSide(bets,L,GUARANTEE,'old');
 }
+function computeSideFair(bets,L,GUARANTEE) {
+  return computeSide(bets,L,GUARANTEE,'fair');
+}
+
 
 // ---- render result (single pool) ----
-function renderSide(res, L, GUARANTEE) {
-  if (res.state === 'none') return `<div class="empty"><div class="empty-icon" aria-hidden="true">＋</div><strong>ベットを入れると、ここに結果</strong><p>各席のカットと、最後の端数を<br>リアルタイムに確認できます。</p></div>`;
-  if (res.state === 'overflow') return `<div class="status error"><div class="status-label">設定の確認が必要です</div><h3>最低保証が上限を超えています</h3><p>必要な保証の合計 ${fmt(res.floorSum)} ／ 上限 ${fmt(L)}。卓の設定から上限か最低保証を見直してください。</p></div>`;
-  const plans = res.manualPlan || [];
-  const pending = res.remainder > 0;
-  const tie = res.tieRemainder > 0;
-  const planned = plans.length ? res.manualCutTotal : 0;
-  const final = plans.length ? res.finalEffectiveTotal : res.effectiveTotal;
-  let html = '';
-  if (plans.length) {
-    html += `<div class="status pending" data-manual-cut><div class="status-label">人間判断 / 追加カットが必要</div><h3>あと <span class="cutnum">${fmt(res.remainder)}</span> をカット</h3><p>共通カットに加えて、下の候補から選んでください。</p>`;
-    plans.forEach(p => { html += `<div class="plan"><div class="plan-amount"><span>${p.seats.length}人のうち <b>${p.count}人</b>から</span><strong>${fmt(p.add)}</strong><span>ずつ</span></div><div class="seat-chips">${p.seats.map(s=>`<span class="seat-chip">席 ${s}</span>`).join('')}</div></div>`; });
-    html += `<p>追加カット合計 <span class="cutnum">${fmt(planned)}</span>${final<L ? `。チップ単位などの制約で、調整後は上限より${fmt(L-final)}少なくなります。` : '。指定どおり切ると、上限ちょうどになります。'}</p></div>`;
-  } else if (pending) {
-    html += `<div class="status pending"><div class="status-label">人間判断 / 従来方式</div><h3>あと <span class="cutnum">${fmt(res.remainder)}</span> をカット</h3><p>表のカットだけでは上限を超えています。</p>`;
-    (res.suggest||[]).forEach(p=>{html+=`<div class="plan">席${p.seat}から <b class="cutnum">${fmt(p.add)}</b> 追加カット</div>`;});
-    const left=res.remainder-(res.suggest||[]).reduce((v,p)=>v+p.add,0);
-    if(left>0)html+=`<p>候補で配り切れない ${fmt(left)} は、別途調整してください。</p>`;
-    html+='</div>';
-  } else if(tie) {
-    html+=`<div class="status pending"><div class="status-label">人間判断 / 戻す席を選択</div><h3>${fmt(res.tieRemainder)} を戻せます</h3><p>同額席は同じカットにしています。上限ちょうどにするなら、席${res.candSeats.join('・席')}のうち${res.tieRemainder/INPUT_UNIT}人に$10ずつ戻してください。</p></div>`;
-  } else {
-    html+=`<div class="status"><div class="status-label">${res.state==='nocut'?'上限以内':'計算完了'}</div><h3>${res.state==='nocut'?'カットは不要です':res.diff===0?'上限ちょうどです':`上限まで ${fmt(-res.diff)} の余り`}</h3><p>${res.state==='nocut'?'入力したベットをそのまま残せます。':'各席のカット額を確認してください。'}</p></div>`;
+const el = id => document.getElementById(id);
+const fmt = n => '$' + n.toLocaleString('en-US');
+const percent = (cut,amount) => cut>0 ? (cut/amount*100).toFixed(1)+'%' : '—';
+const modes = {
+  high: ['高額配慮','比例配分と比べて、低額・中間の席に多く残せるかを調べます。'],
+  latest: ['比例配分','最低保証とチップの条件を守り、ベット額に応じて配分します。'],
+  old: ['従来方式','各席の理想カットを$100で四捨五入し、合計と順序を調整します。'],
+  fair: ['$10単位','$100チップの分割を許し、同額とカット率の順序を守ります。']
+};
+const DEFAULT_PRESETS = [
+  {label:'A',limit:3000,guar:300,scale:1}, {label:'B',limit:5000,guar:500,scale:1},
+  {label:'C',limit:5000,guar:500,scale:1}, {label:'D',limit:8000,guar:1000,scale:1}
+];
+const PREFS_KEY='cut_gpt_settings_v2', CALCMODE_KEY='cut_gpt_calcmode';
+let presets=DEFAULT_PRESETS.map(p=>({...p})), activeIdx=0, selectedIdx=0;
+let calcMode='high', currentView='calc', reviewSettings=false;
+let undoBets=null, showSeatRate=false, currentResult=null, editing=-1, showingExchange=false;
+const calcView=el('calcView');
+const wrap=document.querySelector('.wrap');
+const tbody=document.querySelector('#inputTable tbody');
+for(let s=1;s<=SEATS;s++){
+  const tr=document.createElement('tr');
+  tr.innerHTML=
+    `<td><button class="seat-num" data-seat="${s}" aria-label="席${s}をクリア" title="タップでこの席をクリア"><span class="number">${s}</span></button></td>`+
+    `<td><input type="text" data-bet data-seat="${s}" aria-label="席${s}のベット額" autocomplete="off" enterkeyhint="${s===SEATS?'done':'next'}" placeholder="−"></td>`+
+    `<td class="cut-cell" data-seat="${s}">—</td><td class="balance-cell" data-seat="${s}">—</td>`;
+  tbody.appendChild(tr);
+}
+const inputs=Array.from(tbody.querySelectorAll('input[data-bet]'));
+
+// Money is parsed as digits, never rounded from an approximate user amount.
+function moneyParts(raw){
+  const text=raw.normalize('NFKC').trim();
+  if(!text)return null;
+  const match=/^(\d+|\d{1,3}(?:,\d{3})+)?(?:\.(\d+))?$/.exec(text);
+  if(!match||(!match[1]&&!match[2]))return false;
+  return [(match[1]||'0').replace(/,/g,''),(match[2]||'').replace(/0+$/,'')];
+}
+function parseMoney(raw,scale){
+  const parts=moneyParts(raw);
+  if(!parts)return parts===null?null:NaN;
+  const [whole,frac]=parts;
+  if(frac.length>(scale===100?1:0))return NaN;
+  const value=whole*scale+Number(frac||0)*10;
+  return Number.isSafeInteger(value)?value:NaN;
+}
+// Shift the decimal point exactly. An invalid bet in the undo buffer must
+// still show its original amount and an error after changing the input unit.
+function convertInput(raw,toScale){
+  const parts=moneyParts(raw);
+  if(!parts)return raw;
+  const [whole,fraction]=parts;
+  const digits='00'+whole+fraction+'00';
+  const point=2+whole.length+(toScale===100?-2:2);
+  const left=digits.slice(0,point).replace(/^0+/,'')||'0';
+  const right=digits.slice(point).replace(/0+$/,'');
+  return left+(right?'.'+right:'');
+}
+function readBets(){
+  const bets=[],errors=[];
+  inputs.forEach(inp=>{
+    const seat=Number(inp.dataset.seat),amount=parseMoney(inp.value,currentBetScale);
+    const bad=amount!==null&&(!Number.isSafeInteger(amount)||amount%INPUT_UNIT!==0);
+    inp.classList.toggle('bad',bad);
+    inp.classList.toggle('wide',inp.value.length>=6);
+    inp.setAttribute('aria-invalid',String(bad));
+    if(bad)errors.push('席'+seat+'は0以上、'+(currentBetScale===100?'0.1':'10')+'刻みで入力してください');
+    else if(amount)bets.push({seat,amount});
+  });
+  const total=bets.reduce((v,b)=>v+b.amount,0);
+  if(!Number.isSafeInteger(total)||bets.some(b=>!Number.isSafeInteger((b.amount/INPUT_UNIT)*(total/INPUT_UNIT))))
+    errors.push('金額が大きく、正確に比較できません。入力額を確認してください');
+  return {bets,errors,total};
+}
+function validateLG(L,GUARANTEE){
+  const errors=[];
+  if(!Number.isSafeInteger(L)||L<=0||L%INPUT_UNIT!==0)errors.push('上限は$10以上、$10刻みで入力してください');
+  if(!Number.isSafeInteger(GUARANTEE)||GUARANTEE<0||GUARANTEE % UNIT100 !== 0)
+    errors.push('最低保証は$100刻みで入力してください。保証なしは0です');
+  return errors;
+}
+function loadPrefs(){
+  try{
+    const mode=localStorage.getItem(CALCMODE_KEY);
+    if(Object.prototype.hasOwnProperty.call(modes,mode))calcMode=mode;
+    const raw=localStorage.getItem(PREFS_KEY);
+    const saved=raw!==null?JSON.parse(raw):{
+      presets:JSON.parse(localStorage.getItem('cut_gpt_presets')||'null')||DEFAULT_PRESETS,
+      activeIdx:Number(localStorage.getItem('cut_gpt_active')||0)
+    };
+    if(!Array.isArray(saved.presets)||saved.presets.length!==4||!Number.isInteger(saved.activeIdx)||
+       saved.activeIdx<0||saved.activeIdx>=4)throw Error('invalid');
+    activeIdx=saved.activeIdx;
+    presets=DEFAULT_PRESETS.map((d,i)=>{
+      const p=saved.presets[i];
+      if(!p||validateLG(p.limit,p.guar).length||![1,100].includes(p.scale)){
+        reviewSettings=true;
+        return {...d};
+      }
+      return {label:d.label,limit:p.limit,guar:p.guar,scale:p.scale};
+    });
+  }catch(e){
+    if(e.name==='SecurityError')el('prefNote').textContent='この環境では設定を保存できません。卓の設定を確認してください。';
+    else reviewSettings=true;
   }
-  if(res.rateOrdered) html += '<p class="hint policy-note">$10単位：ベットが大きいほどカット率も同じか高くなる配分です。同額席・最低保証・残額の順序を守るため、上限まで残せない場合があります。</p>';
-  if(res.highBetPolicy) {
-    const policy = res.highBetPolicy;
-    html += `<p class="hint policy-note">${policy.affectedSeats.length ? `高額配慮：基準ベット ${fmt(policy.reference)} の2倍（${fmt(policy.threshold)}）を超える席${policy.affectedSeats.join('・席')}の負担を増やす配分です。チップ単位や最低保証により、比例配分と同じ結果になる場合もあります。` : `突出した高額席がないため、比例配分と同じです（基準：${fmt(policy.threshold)}超）。`}</p>`;
+  if(reviewSettings)el('prefNote').textContent='保存された設定に不正な値があり、該当する卓に初期値を表示しています。「卓の設定」で確認して適用してください。';
+}
+function saveSetting(key,value){
+  try{localStorage.setItem(key,value);}
+  catch(e){el('prefNote').textContent='設定は今回の画面に反映しましたが、端末に保存できませんでした。';}
+}
+
+// Each row shows the first cut only. A single eligible volunteer is still
+// a suggestion and never changes the amount in a row or in the sums.
+function inlineRows(rows){
+  for(const inp of inputs){
+    const row=rows.find(r=>r.seat===Number(inp.dataset.seat));
+    const cut=inp.parentNode.nextElementSibling,balance=cut.nextElementSibling;
+    for(const [cell,key,base,active] of [[cut,'cut','cut-cell','has-cut'],[balance,'effective','balance-cell','has-balance']]){
+      cell.className=base;
+      cell.textContent=row?fmt(row[key]):'—';
+      if(row&&(key==='effective'||row.cut>0))cell.classList.add(active);
+      if(cell.textContent.length>=7)cell.classList.add('long');
+    }
   }
-  if(res.searchFallback)html+='<div class="status pending"><p>通常の範囲で配分が見つからず、最低保証までのカットを表示しています。最小カットの保証はありません。</p></div>';
-  html+=`<div class="stats"><div class="stat"><span class="stat-label">${pending?'共通カット合計':'カット合計'}</span><b class="stat-val cutnum">${fmt(res.cutTotal)}</b><span class="stat-note">${pending?'追加カットを含みません':'各席のカット額の合計'}</span></div><div class="stat"><span class="stat-label">${plans.length?'調整後の有効ベット':pending?'有効ベット（調整前）':'有効ベット'}</span><b class="stat-val effnum">${fmt(final)}</b><span class="stat-note">${plans.length?'追加カットを行った場合':pending?'まだ上限を超えています':`上限 ${fmt(L)}`}</span></div></div>`;
-  html+=`<div class="total-line"><span>ベット合計 / ${res.rows.length}席</span><b>${fmt(res.T)}</b></div>`;
-  if(plans.length) html+=`<div class="total-line"><span>共通＋追加のカット合計</span><b class="cutnum">${fmt(res.cutTotal+planned)}</b></div>`;
-  html+=`<details class="detail"><summary>席ごとの内訳を見る${pending?'（追加カット前）':''}</summary><p class="hint">席番号をタップすると個別のカット率を表示します。</p><div class="detail-scroll"><table class="rtable${showSeatRate ? ' show-rate' : ''}"><thead><tr><th><button type="button" class="seat-cell seat-rate-toggle" aria-label="個別カット率の表示切替" aria-pressed="${showSeatRate}">席</button></th><th class="rate-col">率</th><th>ベット</th><th>残る額</th><th>カット</th></tr></thead><tbody>`;
-  res.rows.slice().sort((a,b)=>a.seat-b.seat).forEach(r=>{html+=`<tr><td><button type="button" class="seat-cell seat-rate-toggle" aria-label="席${r.seat}・個別カット率の表示切替" aria-pressed="${showSeatRate}">${r.seat}</button></td><td class="rate-col">${r.amount > 0 && r.cut > 0 ? (r.cut / r.amount * 100).toFixed(1) + '%' : '—'}</td><td>${fmt(r.amount)}</td><td class="eff-col">${fmt(r.effective)}${GUARANTEE>0&&r.effective===Math.min(r.amount,GUARANTEE)?'<span class="guar-mark"> *</span>':''}</td><td class="refund">${fmt(r.cut)}</td></tr>`;});
-  html+=`</tbody><tfoot><tr><td class="seat-cell">計</td><td class="rate-col">${res.T > 0 && res.cutTotal > 0 ? (res.cutTotal / res.T * 100).toFixed(1) + '%' : '—'}</td><td>${fmt(res.T)}</td><td class="eff-col">${fmt(res.effectiveTotal)}</td><td class="cutnum">${fmt(res.cutTotal)}</td></tr></tfoot></table></div><div class="rates">${pending?'共通カット率':'カット率'} ${(res.cutTotal/res.T*100).toFixed(2)}% · * 最低保証で保護された席</div></details>`;
+}
+function candidateLine({seats,count,add},multiple){
+  const first=seats[0],last=seats[seats.length-1];
+  // A range must contain no vacant or unrelated seats.
+  const group=seats.length>2&&last-first+1===seats.length?first+'〜'+last:seats.join('・');
+  if(seats.length===1)return '席'+first+'（有志）'+(multiple?'　'+fmt(add):'');
+  if(count===seats.length)return '席'+group+' 各'+fmt(add)+'（有志）';
+  if(count>1)return '席'+group+'から'+count+'席、各'+fmt(add);
+  const source=seats.length===2?'席'+first+' or 席'+last:'席'+group+'のうち1席';
+  return source+(multiple?'　'+fmt(add):'');
+}
+function candidateLines(plans){
+  // Only combine groups where everyone listed pays the same extra.
+  // Keep every independent choice (such as "席1 or 席3") on its own line.
+  const lines=[],all=new Map();
+  for(const p of plans){
+    if(p.count!==p.seats.length){lines.push(p);continue;}
+    if(!all.has(p.add)){
+      const group={seats:[],count:0,add:p.add};
+      all.set(p.add,group);
+      lines.push(group);
+    }
+    const group=all.get(p.add);
+    group.seats.push(...p.seats);
+    group.seats.sort((a,b)=>a-b);
+    group.count+=p.count;
+  }
+  return lines.map(p=>candidateLine(p,lines.length>1));
+}
+function policyNote(info){
+  if(!info)return '';
+  if(!info.affectedSeats.length)return '<p class="hint policy-note">高額判定の対象がないため、比例配分と同じです。</p>';
+  const label=info.cluster?'複数の高額席を考慮':'高額判定';
+  const title=label+'　'+fmt(info.threshold)+'超（席'+info.affectedSeats.join('・')+'）';
+  if(!info.commonChanges.length)return `<p class="hint policy-note">${title}。共通カットは比例配分と同じです。</p>`;
+  return `<div class="hint policy-note">${title}<br>共通カットの比例配分との差（同額の席は合計）<ul>`+
+    info.commonChanges.map(t=>`<li><span>席${t.seats.join('・')}　${fmt(t.amount)}</span><b class="${t.delta<0?'effnum':'cutnum'}">${fmt(Math.abs(t.delta))} ${t.delta<0?'多く残る':'多くカット'}</b></li>`).join('')+'</ul></div>';
+}
+function detailTable(res,G){
+  const extra=res.manualCutTotal>0;
+  const toggle=(title,text)=>`<button class="seat-cell seat-rate-toggle" aria-label="${title}・カット率を切り替え" aria-pressed="${showSeatRate}">${text}</button>`;
+  return `<details class="detail"><summary>席ごとの金額・カット率${extra?'（端数を取る前）':''}</summary>
+    <p class="hint">席番号で率の表示を切り替えます。＊は最低保証で保護された席です。</p>
+    <div class="detail-scroll"><table class="rtable${showSeatRate?' show-rate':''}">
+    <thead><tr><th>${toggle('席','席')}</th><th>ベット</th><th>カット</th><th>残る額</th><th class="rate-col">率</th></tr></thead><tbody>`+
+    res.rows.map(r=>`<tr><td>${toggle('席'+r.seat,r.seat)}</td><td>${fmt(r.amount)}</td><td class="${r.cut?'refund':'muted'}">${fmt(r.cut)}</td><td class="eff-col">${fmt(r.effective)}${G>0&&r.effective===Math.min(r.amount,G)?'＊':''}</td><td class="rate-col">${percent(r.cut,r.amount)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>計</td><td>${fmt(res.T)}</td><td class="cutnum">${fmt(res.cutTotal)}</td><td class="effnum">${fmt(res.effectiveTotal)}</td><td class="rate-col">${percent(res.cutTotal,res.T)}</td></tr></tfoot></table></div></details>`;
+}
+function adjustmentNote(res){
+  // Evaluate all choices within a tie by its two possible endpoints.
+  const limits=res.rows.map(r=>{
+    const p=res.manualPlan.find(g=>g.seats.includes(r.seat));
+    const min=r.cut+(p&&p.count===p.seats.length?p.add:0);
+    return {...r,min,max:r.cut+(p?p.add:0)};
+  });
+  let cut=0,kept=0,redKept=0,rate=0;
+  for(const a of limits)for(const b of limits)if(a.amount<b.amount){
+    cut=Math.max(cut,a.max-b.min);
+    kept=Math.max(kept,a.amount-a.min-b.amount+b.max);
+    redKept=Math.max(redKept,a.effective-b.effective);
+    rate=Math.max(rate,100*(a.cut/a.amount-b.cut/b.amount));
+  }
+  const notes=['通常の配分より合計で'+fmt(res.relief.saved)+'少なく取れます。'];
+  if(redKept)notes.push('取りすぎる分を減らすため、赤いカット後は低いベットの席に最大'+fmt(redKept)+'多く残ります。');
+  if(cut)notes.push('有志の端数を含めると、低いベットの席のカット額が最大'+fmt(cut)+'多くなります。');
+  if(kept>redKept)notes.push('端数を取ると、低いベットの席に最大'+fmt(kept)+'多く残ります。');
+  if(rate>0)notes.push('赤いカット率は低いベットの席が最大'+(rate<.01?'0.01未満':Number(rate.toFixed(2)))+'ポイント高くなります。');
+  else if(res.rateGap>0)notes.push('有志の端数でカット率の順が変わります。');
+  return '<p class="hint" data-relief>'+notes.join('')+'</p>';
+}
+function renderSide(res,L,G,view){
+  if(res.state==='none')return '<div class="empty"><div class="empty-icon" aria-hidden="true">＋</div><strong>ベットを入力してください</strong>席ごとのカット額と残る額を表示します。</div>';
+  if(res.state==='overflow')return `<div class="status error"><div class="status-label">卓の設定を確認</div><h3>保証の合計が上限を超えています</h3><p>必要な保証 ${fmt(res.floorSum)} ／ 上限 ${fmt(L)}。上限か最低保証を確認してください。</p></div>`;
+  if(res.state==='invalid')return '<div class="status error"><h3>計算できません</h3><p>金額と卓の設定を確認してください。</p></div>';
+  const {lines,extra,cut,remaining,cutLabel,remainingLabel}=view;
+  const gap=L-remaining;
+  let html='';
+  if(extra){
+    html+=`<div class="status remainder" data-manual-cut>
+      <div class="status-label">${view.candidateBet?'ベット '+fmt(view.candidateBet)+' の候補から1席':'共通カットのあとに取る額'}</div>
+      <h3>端数 ${fmt(extra)}</h3>
+      ${lines.map(line=>`<div class="plan">${line}</div>`).join('')}</div>`;
+  }else{
+    const title=res.state==='nocut'?'カットは不要です':res.singleChip?'最高額の席から'+fmt(UNIT100):gap?'上限まで '+fmt(gap)+' の余り':'上限ちょうどです';
+    html+=`<div class="status"><div class="status-label">${res.state==='nocut'?'上限以内':'計算完了'}</div><h3>${title}</h3><p>${res.state==='nocut'?'入力したベットをそのまま残せます。':'各席の赤いカット額を一度だけ取ります。'}</p></div>`;
+  }
+  html+=`<div class="stats"><div class="stat"><span class="stat-label">${cutLabel}</span><b class="stat-val cutnum">${fmt(cut)}</b></div><div class="stat"><span class="stat-label">${remainingLabel}</span><b class="stat-val effnum">${fmt(remaining)}</b></div></div>
+    <div class="total-line"><span>ベット合計 ／ ${res.rows.length}席</span><b>${fmt(res.T)}</b></div>`;
+  if(!extra)html+=`<div class="total-line"><span>上限を超えた額</span><b>${fmt(Math.max(0,res.T-L))}</b></div>`;
+  if(res.singleChip){
+    const message=extra?'候補のうち1席から':'最高額の席から';
+    html+='<p class="hint" data-single-chip>上限を超えた額は'+fmt(res.T-L)+'です。'+message+fmt(UNIT100)+'を1枚だけ取ります。追加のカットは不要です。</p>';
+  }else if(res.exchange){
+    const excess=L-res.finalEffectiveTotal;
+    const note=extra?'共通カット後の超過額は '+fmt(Math.max(0,-gap))+' です。':'';
+    const volunteers=res.exchange.manualCutTotal?'有志の端数は合計 '+fmt(res.exchange.manualCutTotal)+' です。':'有志の追加は不要です。';
+    html+='<p class="caution">'+note+'この案では必要額より '+fmt(excess)+' 多く取ります。$10に崩せる場合は上限ちょうどになり、'+volunteers+'</p>';
+  }else if(extra&&extra>Math.max(0,-gap)){
+    html+=`<p class="caution">共通カット後の超過額は ${fmt(Math.max(0,-gap))} です。チップを崩さず金額の順序を守るため、端数は超過額より大きくなります。</p>`;
+  }else if(!extra&&gap>0&&res.state==='cut'){
+    const cause=res.rateOrdered?'同額席と率の順序を守るため':'チップを崩さず金額の順序を守るため';
+    html+=`<p class="caution">${cause}、上限より ${fmt(gap)} 少なくなります。これ以上は切りません。</p>`;
+  }
+  if(res.equalized){
+    const cuts=res.equalized.map(g=>{
+      const row=res.rows.find(r=>r.amount===g.amount);
+      return fmt(g.amount)+'の'+g.seats.length+'席は各'+fmt(row.cut);
+    });
+    let difference='';
+    if(res.commonRateGap>0){
+      const points=res.commonRateGap<0.01?'0.01ポイント未満':Number(res.commonRateGap.toFixed(2))+'ポイント';
+      for(const a of res.rows)for(const b of res.rows){
+        if(a.amount<b.amount && Math.abs(100*(a.cut/a.amount-b.cut/b.amount)-res.commonRateGap)<1e-8 && !difference){
+          difference=fmt(a.amount)+'の席のカット率は'+fmt(b.amount)+'の席より'+points+'高くなります。';
+        }
+      }
+    }
+    let detail=cuts.join('、')+'にそろえました。';
+    if(res.sharedCut){
+      const {amount,seats}=res.sharedCut;
+      const perSeat=res.rows.find(r=>r.amount===amount).cut;
+      detail+=fmt(amount)+'の'+(seats.length===1?'席は':seats.length+'席は各')+fmt(perSeat)+'です。';
+    }
+    html+='<p class="hint" data-equal-cut>'+detail+difference+'</p>';
+  }
+  if(res.relief){
+    html+=adjustmentNote(res);
+  }else if(extra&&res.rateGap>0&&!res.commonRateGap){
+    const reversed=res.rows.some(a=>res.rows.some(b=>a.amount<b.amount && a.cut/a.amount>b.cut/b.amount));
+    html+=reversed ? '<p class="caution">共通カットの時点で、少額の席のカット率が高額の席を上回ります。</p>'
+      : '<p class="hint">端数を取ると、有志の席のカット率が高額の席を上回ります。</p>';
+  }else if(res.rateGap>0&&!res.equalized){
+    const points=res.rateGap<0.01?'0.01ポイント未満':Number(res.rateGap.toFixed(2))+'ポイント';
+    let pair='';
+    for(const a of res.rows)for(const b of res.rows){
+      if(a.amount<b.amount && Math.abs(100*(a.cut/a.amount-b.cut/b.amount)-res.rateGap)<1e-8 && !pair){
+        pair='席'+a.seat+'のカット率が席'+b.seat+'を '+points+' 上回ります。';
+      }
+    }
+    html+=`<p class="caution">残る合計を優先したため、${pair||'少額の席のカット率が高額の席を最大 '+points+' 上回ります。'}カット額と残額の順序は保っています。</p>`;
+  }
+  html+=policyNote(res.highBetPolicy);
+  html+=detailTable(res,G);
   return html;
 }
 
-// ---- validate a limit / guarantee pair ----
-function validateLG(L, GUARANTEE) {
-  const errors = [];
-  if (!Number.isFinite(L) || L <= 0) errors.push('上限ベットは正の数で入力してください');
-  else if (L % INPUT_UNIT !== 0) errors.push(`上限ベット $${L} は$10刻みではありません`);
-  if (!Number.isFinite(GUARANTEE) || GUARANTEE < 0) errors.push('最低保証は0以上の数で入力してください');
-  else if (GUARANTEE % UNIT100 !== 0) errors.push(`最低保証 $${GUARANTEE} は$100刻みで入力してください`);
-  return errors;
+function showValue(id,text){
+  const node=el(id);
+  node.textContent=text;
+  node.classList.toggle('wide-total',text.length>=7);
+  node.classList.toggle('large',text.length>=8);
 }
-
-// ---- read & validate settings (from active preset, mirrored to hidden inputs) ----
-function readSettings() {
-  const L = Number(document.getElementById('limitInput').value.trim());
-  const GUARANTEE = Number(document.getElementById('guaranteeInput').value.trim());
-  return { L, GUARANTEE, errors: validateLG(L, GUARANTEE) };
+function brief(state,title,info='',over='',bet=''){
+  el('brief').dataset.state=state;
+  el('briefTitle').textContent=title;
+  el('briefInfo').textContent=info;
+  el('briefOver').textContent=over;
+  el('briefBet').textContent=bet;
 }
-
-// ---- inline cut cells next to each input ----
-function updateInlineCuts(res) {
-  const cells = {};
-  document.querySelectorAll('.cut-cell').forEach(c => cells[c.dataset.seat] = c);
-  Object.values(cells).forEach(c => { c.textContent = '—'; c.className = 'cut-cell'; });
-  if (!res || res.state !== 'cut') return;
-  res.rows.forEach(r => {
-    const c = cells[r.seat];
-    if (!c) return;
-    if (r.cut > 0) {
-      c.className = 'cut-cell has-cut';
-      c.textContent = fmt(r.cut);
-    }
-  });
+function showTotals(view){
+  const ready=Number.isSafeInteger(view?.remaining);
+  showValue('shortBet',el('inputTotal').textContent);
+  const extra=!!view?.extra;
+  document.querySelector('.cut-head').textContent=extra?'共通カット':'カット';
+  el('balanceHead').textContent=extra?'端数前の残額':'残る額';
+  el('cutCaption').textContent=view?.cutLabel??'カット合計';
+  el('leftCaption').textContent=view?.remainingLabel??'残る合計';
+  showValue('cutSum',ready?fmt(view.cut):'—');
+  showValue('leftSum',ready?fmt(view.remaining):'—');
+  el('resultJump').disabled=!currentResult||currentResult.state==='none';
 }
-
-function clearInlineCuts() {
-  document.querySelectorAll('.cut-cell').forEach(c => { c.textContent = '—'; c.className = 'cut-cell'; });
+function showBrief(res,view,limit){
+  if(res.state==='none')return brief('idle','金額欄を押して入力','空席は空欄のまま。席番号で消去');
+  if(res.state==='invalid')return brief('error','計算できません','入力金額と卓の設定を確認してください');
+  if(res.state==='overflow')return brief('error','最低保証の合計が上限を超えます','合計 '+fmt(res.floorSum)+' ／ 上限 '+fmt(limit));
+  const {lines,extra,remaining}=view;
+  if(extra){
+    const bet=view.candidateBet;
+    return brief('remainder','端数 '+fmt(extra),lines.join('\n'),
+      bet?'超過 '+fmt(res.T-limit):'',bet?'ベット '+fmt(bet):'');
+  }
+  if(res.state==='nocut')return brief('ready','カット不要',limit===remaining?'上限ちょうどです':'上限まで '+fmt(limit-remaining));
+  const taking=res.rows.filter(r=>r.cut>0);
+  const same=taking.length<=4&&taking.every(r=>r.cut===taking[0].cut);
+  const title=same?'席'+taking.map(r=>r.seat).join('・')+'から'+(taking.length>1?'各':'')+fmt(taking[0].cut):taking.length+'席をカット';
+  if(res.singleChip)return brief('ready',title,'ベット '+fmt(taking[0].amount)+'　超過 '+fmt(res.T-limit));
+  const notes=[];
+  if(limit>remaining)notes.push(res.exchange?fmt(limit-remaining)+' 余分にカット':'上限まで '+fmt(limit-remaining)+' の余り');
+  if(res.rateGap>0&&!res.equalized)notes.push((res.exchange?'率差 ':'率の逆転 ')+(res.rateGap<.01?'0.01未満':Number(res.rateGap.toFixed(2)))+'ポイント');
+  if(notes.length)return brief('warn',title,notes.join(' ／ '));
+  brief('ready',title,'各席の赤い金額を一度ずつ取ります');
 }
-
-// ---- run ----
-function calculate() {
-  const s = readSettings();
-  const b = readBets();
-  document.getElementById('inputTotal').textContent = b.errors.length ? '入力を確認' : fmt(b.bets.reduce((sum,bet) => sum + bet.amount, 0));
-  const allErrors = [...s.errors, ...b.errors];
-  document.getElementById('errors').textContent =
-    allErrors.length ? '⚠ ' + allErrors.join(' / ') : '';
-
-  if (allErrors.length) {
-    document.getElementById('res').innerHTML = '<div class="empty">入力に誤りがあります。上のメッセージを確認してください。</div>';
-    clearInlineCuts();
+function showExchangeControls(){
+  const offer=currentResult?.exchange;
+  const saved=offer?fmt(offer.finalEffectiveTotal-currentResult.finalEffectiveTotal):'';
+  const many=offer&&currentResult.manualCutTotal>UNIT100;
+  const newExtra=many?(offer.manualCutTotal?'端数'+fmt(offer.manualCutTotal):'端数なし'):'';
+  el('exchangeToggle').dataset.short=!offer?'':showingExchange?'両替中\n戻す':'$10両替\n−'+saved;
+  const label=!offer?'':showingExchange?'$10両替案を表示中　元の案に戻す':
+    many?'$10両替案を見る　'+newExtra+'・計'+saved+'減':
+    '$10に崩す案を見る　'+saved+' 少なく取れます';
+  for(const id of ['exchangeToggle','exchangeDetail']){
+    const b=el(id);
+    b.hidden=!offer;
+    b.textContent=label;
+    b.setAttribute('aria-label',label);
+    b.setAttribute('aria-pressed',String(showingExchange));
+  }
+}
+function toggleExchange(){
+  if(!currentResult?.exchange)return;
+  finishEntry();
+  showingExchange=!showingExchange;
+  syncCalcToggle();
+  drawResult();
+  el('resultPanel').scrollTop=0;
+}
+for(const id of ['exchangeToggle','exchangeDetail'])el(id).addEventListener('click',toggleExchange);
+function drawResult(){
+  const {limit,guar}=presets[activeIdx];
+  const shown=showingExchange?currentResult.exchange:currentResult;
+  const plans=shown.manualPlan||[];
+  // The yellow note is advisory. The visible totals must always add up to
+  // the values in the rows, even when an additional take is still needed.
+  const extra=shown.manualCutTotal||0;
+  const smallTie=(calcMode==='high'||calcMode==='latest')&&shown.T-limit<UNIT100&&
+    plans.length===1&&plans[0].count===1&&plans[0].seats.length>1&&!shown.cutTotal;
+  const view={
+    candidateBet:smallTie?shown.rows.find(r=>r.seat===plans[0].seats[0]).amount:null,
+    lines:candidateLines(plans),
+    extra,cut:shown.cutTotal,remaining:shown.effectiveTotal,
+    cutLabel:extra?'共通カット計':'カット合計',
+    remainingLabel:extra?'端数前の残額':'残る合計'
+  };
+  showExchangeControls();
+  el('res').innerHTML=renderSide(shown,limit,guar,view);
+  inlineRows(shown.rows||[]);
+  showTotals(view);
+  showBrief(shown,view,limit);
+  refreshEntry();
+}
+// Very large custom limits can make an exact search slow. Keep the page
+// responsive and discard the old job immediately when the input changes.
+let pendingJob=null;
+function cancelJob(){
+  if(!pendingJob)return;
+  pendingJob.worker.terminate();
+  URL.revokeObjectURL(pendingJob.url);
+  pendingJob=null;
+}
+function clearOutput(message,working=false){
+  showExchangeControls();
+  inlineRows([]);
+  el('res').innerHTML='<div class="empty" role="status"></div>';
+  el('res').firstChild.textContent=message;
+  showTotals(null);
+  const bad=inputs.filter(b=>b.classList.contains('bad')).map(b=>b.dataset.seat);
+  if(working)brief('idle','計算中…','入力を変えると新しい金額で計算し直します');
+  else if(bad.length)brief('error','席'+bad.join('・')+'を確認',currentBetScale===1?'0以上の金額を$10刻みで入力してください':'0以上の金額を0.1刻みで入力してください');
+  else brief('error','入力と設定を確認',el('errors').textContent);
+  refreshEntry();
+}
+function calculationError(){
+  currentResult={state:'invalid'};
+  el('errors').textContent='正しい配分を確認できないため、結果を表示できません。';
+  drawResult();
+}
+function startJob(args){
+  if(typeof Worker==='undefined')return false;
+  const source='const INPUT_UNIT='+INPUT_UNIT+', UNIT100='+UNIT100+';\n'+computeSide.toString()+
+    '\nself.onmessage=e=>self.postMessage(computeSide(...e.data));';
+  let url;
+  try{
+    url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    const worker=new Worker(url);
+    pendingJob={worker,url};
+    worker.onmessage=e=>{
+      if(pendingJob?.worker!==worker)return;
+      cancelJob();
+      currentResult=e.data;
+      drawResult();
+    };
+    worker.onerror=e=>{
+      e.preventDefault();
+      if(pendingJob?.worker!==worker)return;
+      cancelJob();
+      calculationError();
+    };
+    worker.postMessage(args);
+    clearOutput('計算中です。入力を変えると新しい金額で計算し直します。',true);
+    return true;
+  }catch(e){
+    if(pendingJob)cancelJob();
+    else if(url)URL.revokeObjectURL(url);
+    return false;
+  }
+}
+function calculate(){
+  cancelJob();
+  if(showingExchange){showingExchange=false;syncCalcToggle();}
+  const b=readBets(),p=presets[activeIdx];
+  currentResult=null;
+  showValue('inputTotal',b.errors.length?'入力を確認':fmt(b.total));
+  el('seatCount').textContent=b.errors.length||!b.bets.length?'':b.bets.length+'席';
+  el('clearBtn').disabled=!inputs.some(b=>b.value!=='');
+  const errors=[...validateLG(p.limit,p.guar),...b.errors];
+  if(reviewSettings)errors.push('卓の設定を確認してください');
+  el('errors').textContent=errors.join(' ／ ');
+  if(errors.length){
+    clearOutput('入力と設定を確認してください。');
     return;
   }
-
-  const fn = calcMode === 'old' ? computeSideOld : calcMode === 'fair' ? computeSideFair : computeSide;
-  const res = fn(b.bets, s.L, s.GUARANTEE, calcMode === 'high' ? 'high' : 'proportional');
-  document.getElementById('res').innerHTML = renderSide(res, s.L, s.GUARANTEE);
-  updateInlineCuts(res);
+  const mode=calcMode==='latest'?'proportional':calcMode;
+  const args=[b.bets,p.limit,p.guar,mode];
+  if(p.limit>=30000 && b.total>p.limit && b.bets.length>=3 && startJob(args))return;
+  try{currentResult=computeSide(...args);}
+  catch(e){calculationError();return;}
+  drawResult();
 }
-
-function clearAll() {
-  undoBets = Array.from(document.querySelectorAll('input[data-bet]'),i=>i.value);
-  document.querySelectorAll('input[data-bet]').forEach(i=>{i.value='';i.classList.remove('bad');});
-  document.getElementById('undoBtn').hidden = !undoBets.some(Boolean);
-  calculate();
-}
-document.getElementById('clearBtn').addEventListener('click',clearAll);
-document.getElementById('undoBtn').addEventListener('click',()=>{
-  if(!undoBets)return;
-  document.querySelectorAll('input[data-bet]').forEach((el,i)=>el.value=undoBets[i]);
-  undoBets=null;document.getElementById('undoBtn').hidden=true;calculate();
-});
-document.getElementById('resultJump').addEventListener('click',()=>{document.getElementById('resultPanel').scrollIntoView({block:'start'});document.getElementById('resultPanel').focus({preventScroll:true});});
-
-// 元の版と同じ計算式・小数1桁・席列タップでの切替。
-document.getElementById('res').addEventListener('click', e => {
-  if (!e.target.closest('.seat-cell')) return;
-  showSeatRate = !showSeatRate;
-  const table = document.querySelector('.rtable');
-  if (table) {
-    table.classList.toggle('show-rate', showSeatRate);
-    table.querySelectorAll('.seat-rate-toggle').forEach(button => button.setAttribute('aria-pressed', String(showSeatRate)));
+el('res').addEventListener('click',e=>{
+  if(e.target.closest('.seat-rate-toggle')){
+    showSeatRate=!showSeatRate;
+    el('res').querySelector('.rtable').classList.toggle('show-rate',showSeatRate);
+    el('res').querySelectorAll('.seat-rate-toggle').forEach(b=>b.setAttribute('aria-pressed',String(showSeatRate)));
   }
 });
-
-// ===== 計算モード切替（最新版 / 旧版）=====
-function syncCalcToggle() {
-  document.querySelectorAll('.calc-toggle button[data-mode]').forEach(b =>
-    { b.classList.toggle('active', b.dataset.mode === calcMode); b.setAttribute('aria-pressed', String(b.dataset.mode === calcMode)); });
-  document.getElementById('modeHint').textContent = {high:'突出した高額席の負担を増やし、中・低額席を残します。最後の端数は人間判断。',latest:'従来のGPT標準。比例配分を基本に、最後の端数は人間判断。',old:'四捨五入を基本に、残りを手動で調整。',fair:'$10刻みで按分。高いベットのカット率が低くならないよう調整します。'}[calcMode];
-  document.querySelector('.cut-head').textContent=(calcMode==='latest'||calcMode==='high')?'共通カット':'カット額';
+function setUndo(snapshot){
+  undoBets=snapshot;
+  el('undoBtn').hidden=el('entryUndo').hidden=!snapshot;
+  el('editingUnit').hidden=!!snapshot;
 }
-document.querySelectorAll('.calc-toggle button[data-mode]').forEach(b =>
-  b.addEventListener('click', () => {
-    calcMode = b.dataset.mode;
-    saveCalcMode();
-    syncCalcToggle();
-    calculate();
-  }));
-
-// ===== view switching: calc / help / settings =====
-const views = {
-  calc: document.getElementById('calcView'),
-  help: document.getElementById('helpView'),
-  settings: document.getElementById('settingsView'),
-};
-const helpBtn = document.getElementById('helpBtn');
-let currentView = 'calc';
-function setView(target) {
-  currentView = target;
-  for (const k in views) views[k].toggleAttribute('hidden', k !== target);
-  helpBtn.textContent = target === 'calc' ? '使い方' : '← 計算に戻る';
+function clearBets(seat){
+  const old=inputs.map(i=>i.value);
+  if(!old.some((v,i)=>v!==''&&(!seat||seat===i+1)))return;
+  setUndo({values:old});
+  inputs.forEach((inp,i)=>{if(!seat||seat===i+1)inp.value='';});
+  calculate();
+  if(!seat)el('seats').scrollTop=0;
 }
-helpBtn.addEventListener('click', () => setView(currentView === 'calc' ? 'help' : 'calc'));
-
-// ===== camouflage cover: blank white page; tap top-right to toggle =====
-const coverView = document.getElementById('coverView');
-const hideZone  = document.getElementById('hideZone');
-let covered = true;
-function setCovered(v){ covered = v; coverView.toggleAttribute('hidden', !v); document.body.classList.toggle('covered',v); document.querySelector('.wrap').inert=v; }
-hideZone.addEventListener('click', () => setCovered(false));
-document.getElementById('hideBtn').addEventListener('click',()=>setCovered(true));
-
-// ===== presets (上限/保証) =====
-const DEFAULT_PRESETS = [
-  { label: 'A', limit: 3000, guar: 300, scale: 1 },
-  { label: 'B', limit: 5000, guar: 500, scale: 1 },
-  { label: 'C', limit: 5000, guar: 500, scale: 1 },
-  { label: 'D', limit: 8000, guar: 1000, scale: 1 },
-];
-const PRESETS_KEY = 'cut_gpt_presets';
-const ACTIVE_KEY = 'cut_gpt_active';
-let presets = DEFAULT_PRESETS.map(p => ({ ...p }));
-let activeIdx = 0;
-let selectedIdx = 0;
-
-function loadPrefs() {
-  try {
-    const raw = localStorage.getItem(PRESETS_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      if (Array.isArray(saved) && saved.length === 4) {
-        presets = DEFAULT_PRESETS.map((d, i) => ({
-          label: d.label,
-          limit: Number(saved[i] && saved[i].limit),
-          guar: Number(saved[i] && saved[i].guar),
-          scale: saved[i] && saved[i].scale,
-        })).map((p, i) => ({
-          label: p.label,
-          limit: Number.isFinite(p.limit) ? p.limit : DEFAULT_PRESETS[i].limit,
-          guar: Number.isFinite(p.guar) ? Math.round(p.guar / 100) * 100 : DEFAULT_PRESETS[i].guar,
-          scale: (p.scale === 1 || p.scale === 100) ? p.scale : DEFAULT_PRESETS[i].scale,
-        }));
-      }
-    }
-    const a = Number(localStorage.getItem(ACTIVE_KEY));
-    if (Number.isInteger(a) && a >= 0 && a < 4) activeIdx = a;
-    const cm = localStorage.getItem(CALCMODE_KEY);
-    if (cm === 'high' || cm === 'old' || cm === 'latest' || cm === 'fair') calcMode = cm;   // 不正値は無視
-  } catch (e) { /* localStorage unavailable -> defaults */ }
+tbody.addEventListener('click',e=>{
+  const button=e.target.closest('.seat-num');
+  if(button)clearBets(Number(button.dataset.seat));
+});
+el('clearBtn').addEventListener('click',()=>{finishEntry();clearBets(0);});
+function undoClear(){
+  if(!undoBets)return;
+  inputs.forEach((inp,i)=>inp.value=undoBets.values[i]);
+  setUndo(null);
+  calculate();
 }
-function savePresets() { try { localStorage.setItem(PRESETS_KEY, JSON.stringify(presets)); } catch (e) {} }
-function saveActive() { try { localStorage.setItem(ACTIVE_KEY, String(activeIdx)); } catch (e) {} }
-function saveCalcMode() { try { localStorage.setItem(CALCMODE_KEY, calcMode); } catch (e) {} }
+el('undoBtn').addEventListener('click',undoClear);
+el('entryUndo').addEventListener('click',undoClear);
+tbody.addEventListener('input',e=>{
+  if(!e.target.matches('input[data-bet]'))return;
+  setUndo(null);
+  calculate();
+});
 
-// push the active preset into the hidden L/保証 inputs and recompute
-function applyActive() {
-  document.getElementById('limitInput').value = String(presets[activeIdx].limit);
-  document.getElementById('guaranteeInput').value = String(presets[activeIdx].guar);
-  document.getElementById('presetChipLabel').textContent = presets[activeIdx].label;
-  document.getElementById('limitDisplay').textContent=fmt(presets[activeIdx].limit);
-  document.getElementById('guaranteeDisplay').textContent=fmt(presets[activeIdx].guar);
-  currentBetScale = presets[activeIdx].scale;
-  undoBets=null;document.getElementById('undoBtn').hidden=true;
-  document.querySelectorAll('input[data-bet]').forEach(inp => {
-    inp.step = currentBetScale === 100 ? '0.1' : '10';
-    inp.setAttribute('inputmode', currentBetScale === 100 ? 'decimal' : 'numeric');
+// Keep the current seat in view without changing the table's seat order.
+function revealInput(){
+  if(editing<0)return;
+  const scroller=el('seats');
+  if(scroller.scrollHeight<=scroller.clientHeight)return;
+  const row=inputs[editing].closest('tr').getBoundingClientRect();
+  const box=scroller.getBoundingClientRect();
+  const top=box.top+el('inputTable').tHead.getBoundingClientRect().height;
+  if(row.top<top)scroller.scrollTop-=Math.ceil(top-row.top);
+  else if(row.bottom>box.bottom)scroller.scrollTop+=Math.ceil(row.bottom-box.bottom);
+}
+function fitViewport(){
+  const port=window.visualViewport;
+  // Do not chase a magnified viewport when the operator has pinch-zoomed.
+  const zoomed=port&&port.scale>1.05;
+  const h=zoomed?(parseFloat(wrap.style.getPropertyValue('--vh'))||innerHeight):Math.round(port?.height||innerHeight);
+  if(!zoomed){
+    wrap.style.setProperty('--vh',h+'px');
+    wrap.style.setProperty('--offset',Math.round(port?.offsetTop||0)+'px');
+  }
+  const style=getComputedStyle(document.documentElement);
+  const top=parseFloat(style.getPropertyValue('--safe-top'))||0;
+  const bottom=parseFloat(style.getPropertyValue('--safe-bottom'))||0;
+  const available=h-Math.max(2,top);
+  const space=h-Math.max(6,top)-Math.max(7,bottom);
+  calcView.classList.toggle('roomy',space>=752);
+  calcView.classList.toggle('low-space',space<700);
+  calcView.classList.toggle('very-low',available<410);
+  calcView.classList.toggle('entering',editing>=0);
+  calcView.classList.toggle('short-list',editing<0&&space<627);
+  calcView.classList.toggle('compact-entry',editing>=0&&space<740);
+  const tight=editing>=0&&available<545;
+  calcView.classList.toggle('tiny-entry',tight);
+  calcView.classList.toggle('mini-head',tight&&available<384);
+  fitRows();
+}
+function fitRows(){
+  if(calcView.classList.contains('tiny-entry')&&el('seats').clientHeight){
+    // Fit whole rows where possible. Below the touch-size floor, scroll.
+    const rowsHeight=el('seats').clientHeight-el('inputTable').tHead.getBoundingClientRect().height;
+    const tap=Math.max(32,Math.min(44,Math.floor(rowsHeight/SEATS)-1));
+    calcView.style.setProperty('--tap',tap+'px');
+  }else calcView.style.removeProperty('--tap');
+  revealInput();
+  requestAnimationFrame(revealInput);
+}
+window.addEventListener('resize',fitViewport);
+window.visualViewport?.addEventListener('resize',fitViewport);
+window.visualViewport?.addEventListener('scroll',fitViewport);
+function refreshEntry(){
+  if(editing<0)return;
+  const unit=currentBetScale===100?'×100':'ベット計';
+  const err=inputs.find(b=>b.classList.contains('bad'));
+  const warning=err?'席'+err.dataset.seat+'は'+(currentBetScale===100?'0.1':'$10')+'刻み':
+    currentResult?.state==='overflow'?'保証が上限超過':reviewSettings?'卓の設定を確認':
+    el('errors').textContent?'入力額を確認':'';
+  const total=el('inputTotal').textContent;
+  el('editingUnit').textContent=warning||(total.length>=8?'':unit+' ')+total;
+  el('editingUnit').classList.toggle('cutnum',!!warning);
+  el('previousSeat').disabled=editing===0;
+  el('skipSeat').disabled=editing>=SEATS-2;
+  el('nextSeat').disabled=editing===SEATS-1;
+  for(const [id,step] of [['previousSeat',-1],['nextSeat',1],['skipSeat',2]]){
+    const target=editing+step+1;
+    const button=el(id);
+    button.setAttribute('aria-label',button.textContent+(button.disabled?'':'、席'+target+'へ'));
+  }
+  fitRows();
+}
+function finishEntry(){
+  if(editing<0)return;
+  const field=inputs[editing];
+  field.closest('tr').classList.remove('current');
+  editing=-1;
+  if(document.activeElement===field)field.blur();
+  fitViewport();
+}
+function moveSeat(by){
+  if(editing<0)return;
+  const field=inputs[editing+by];
+  if(!field)return;
+  field.focus({preventScroll:true});
+  field.select();
+  revealInput();
+}
+// Buttons that act on the bet table must not dismiss the keyboard between
+// pointerdown and click, which could otherwise move the tapped row.
+calcView.addEventListener('pointerdown',e=>{
+  if(editing>=0&&e.target.closest('button'))e.preventDefault();
+});
+for(const [i,field] of inputs.entries()){
+  let selectOnClick=false, selectionTicket=0;
+  // WebKit can place the caret at the tap point after both focus and click.
+  // Reassert only this first selection after the browser's default action.
+  // A second tap, a keystroke or a change of seats cancels the deferred work.
+  function selectForReplacement(){
+    const ticket=++selectionTicket, value=field.value;
+    field.select();
+    if(!value)return;
+    setTimeout(()=>{
+      if(ticket!==selectionTicket||document.activeElement!==field||value!==field.value)return;
+      if(field.selectionStart!==0||field.selectionEnd!==value.length)field.setSelectionRange(0,value.length);
+    },0);
+  }
+  field.addEventListener('pointerdown',()=>{
+    ++selectionTicket;
+    selectOnClick=document.activeElement!==field;
   });
-  const unitLabel = document.querySelector('#inputTable thead .unit');
-  if (unitLabel) unitLabel.textContent = currentBetScale === 100 ? '1 = $100（例: 4.6）' : 'ドルで入力（例: 460）';
+  field.addEventListener('input',()=>{++selectionTicket;selectOnClick=false;});
+  field.addEventListener('keydown',()=>{++selectionTicket;});
+  field.addEventListener('focus',()=>{
+    if(showingExchange)toggleExchange();
+    if(editing>=0)inputs[editing].closest('tr').classList.remove('current');
+    editing=i;
+    field.closest('tr').classList.add('current');
+    fitViewport();
+    refreshEntry();
+    selectForReplacement();
+  });
+  field.addEventListener('click',()=>{
+    if(selectOnClick&&document.activeElement===field)selectForReplacement();
+    selectOnClick=false;
+  });
+  field.addEventListener('blur',()=>{
+    ++selectionTicket;
+    selectOnClick=false;
+    setTimeout(()=>{if(editing===i&&!inputs.includes(document.activeElement))finishEntry();},0);
+  });
+}
+el('previousSeat').addEventListener('click',()=>moveSeat(-1));
+el('nextSeat').addEventListener('click',()=>moveSeat(1));
+el('skipSeat').addEventListener('click',()=>moveSeat(2));
+el('finishEntry').addEventListener('click',finishEntry);
+tbody.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!e.target.matches('input[data-bet]'))return;
+  e.preventDefault();
+  if(editing<SEATS-1)moveSeat(1);else finishEntry();
+});
+function showDetail(on){
+  finishEntry();
+  calcView.classList.toggle('show-detail',on);
+  if(on)el('resultPanel').scrollTop=0;
+  el(on?'editJump':'resultJump').focus({preventScroll:true});
+}
+el('resultJump').addEventListener('click',()=>showDetail(true));
+el('editJump').addEventListener('click',()=>showDetail(false));
+
+function syncCalcToggle(){
+  document.querySelectorAll('[data-mode]').forEach(b=>{
+    const on=!showingExchange&&b.dataset.mode===calcMode;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-pressed',String(on));
+  });
+  el('resultHeading').textContent='カット結果　'+(showingExchange?'$10両替案':modes[calcMode][0]);
+  el('modeHint').textContent=showingExchange?'今回だけ$10に崩す案です。この画面の金額だけを使ってください。黄色の端数があれば、有志の分まで取ると上限ちょうどです。':modes[calcMode][1];
+}
+el('modeSelect').addEventListener('click',e=>{
+  const mode=e.target.closest('[data-mode]')?.dataset.mode;
+  if(!mode)return;
+  if(mode===calcMode){if(showingExchange)toggleExchange();return;}
+  calcMode=mode;
+  saveSetting(CALCMODE_KEY,calcMode);
+  syncCalcToggle();
+  calculate();
+});
+
+function setView(target){
+  finishEntry();
+  currentView=target;
+  wrap.classList.toggle('on-calc',target==='calc');
+  for(const key of ['calc','help','settings'])el(key+'View').hidden=key!==target;
+  el('helpBtn').textContent=target==='calc'?'使い方':target==='settings'?'変更を破棄':'← 計算に戻る';
+  if(target!=='settings')el('presetList').replaceChildren();
+  window.scrollTo(0,0);
+  fitViewport();
+}
+el('helpBtn').addEventListener('click',()=>setView(currentView==='calc'?'help':'calc'));
+function setCovered(v){
+  if(v)finishEntry();
+  el('coverView').hidden=!v;
+  document.body.classList.toggle('covered',v);
+  wrap.inert=v;
+  if(!v)fitViewport();
+}
+el('hideZone').addEventListener('click',()=>setCovered(false));
+el('hideBtn').addEventListener('click',()=>setCovered(true));
+
+function applyActive(){
+  const p=presets[activeIdx];
+  currentBetScale=p.scale;
+  el('presetChipLabel').textContent=p.label;
+  showValue('limitDisplay',fmt(p.limit));
+  showValue('guaranteeDisplay',fmt(p.guar));
+  inputs.forEach(inp=>inp.setAttribute('inputmode',p.scale===100?'decimal':'numeric'));
+  document.querySelector('#inputTable .unit').textContent=p.scale===100?' (×100)':' ($)';
+  el('inputHint').textContent=(p.scale===100?'0.1刻み（4.6 ＝ $460）':'$10刻み')+'・席番号で消去';
   calculate();
 }
 
-// build the 4 preset rows in the settings page
-const presetList = document.getElementById('presetList');
-function renderSettings() {
-  presetList.innerHTML = presets.map((p, i) =>
-    `<div class="preset-row${i === selectedIdx ? ' selected' : ''}" data-idx="${i}">`
-    + `<button type="button" class="preset-pick" data-idx="${i}">${p.label}</button>`
-    + `<div class="preset-fields">`
-    + `<div class="preset-field"><label>上限 ($)</label>`
-    + `<input class="p-limit" aria-label="${p.label}の上限" data-idx="${i}" type="number" inputmode="numeric" min="10" step="10" value="${p.limit}"></div>`
-    + `<div class="preset-field"><label>最低保証 ($/100刻み)</label>`
-    + `<input class="p-guar" aria-label="${p.label}の最低保証" data-idx="${i}" type="number" inputmode="numeric" min="0" step="100" value="${p.guar}"></div>`
-    + `<div class="preset-field"><label>入力単位</label>`
-    + `<div class="unit-opts">`
-    + `<label><input class="p-unit" type="radio" name="unit-${i}" data-idx="${i}" value="100"${p.scale === 100 ? ' checked' : ''}>1 = $100</label>`
-    + `<label><input class="p-unit" type="radio" name="unit-${i}" data-idx="${i}" value="1"${p.scale === 1 ? ' checked' : ''}>100 = $100</label>`
-    + `</div></div>`
-    + `</div></div>`
-  ).join('');
+// The draft lives in the settings form. No storage or live preset is touched
+// until all four rows pass validation and any unit conversion succeeds.
+const presetList=el('presetList');
+function highlightSelected(){
+  presetList.querySelectorAll('.preset-row').forEach((row,i)=>{
+    row.classList.toggle('selected',i===selectedIdx);
+    row.querySelector('.preset-pick').setAttribute('aria-pressed',String(i===selectedIdx));
+  });
 }
-function highlightSelected() {
-  presetList.querySelectorAll('.preset-row').forEach(row =>
-    row.classList.toggle('selected', Number(row.dataset.idx) === selectedIdx));
-}
-function openSettings() {
-  selectedIdx = activeIdx;
-  renderSettings();
-  document.getElementById('settingsError').textContent = '';
+function openSettings(){
+  selectedIdx=activeIdx;
+  presetList.innerHTML=presets.map((p,i)=>
+    `<div class="preset-row" data-idx="${i}">
+      <button class="preset-pick" data-idx="${i}" aria-label="卓${p.label}を選択">${p.label}</button>
+      <div class="preset-fields">
+        <div class="preset-field"><label for="limit-${i}">上限 ($)</label>
+          <input id="limit-${i}" class="p-limit" aria-label="${p.label}の上限" data-idx="${i}" type="number" inputmode="numeric" min="10" step="10" value="${p.limit}"></div>
+        <div class="preset-field"><label for="guar-${i}">最低保証 ($)</label>
+          <input id="guar-${i}" class="p-guar" aria-label="${p.label}の最低保証" data-idx="${i}" type="number" inputmode="numeric" min="0" step="100" value="${p.guar}"></div>
+        <div class="preset-field"><span class="setting-note">入力単位</span>
+          <div class="unit-opts">
+            <label><input class="p-unit" type="radio" name="unit-${i}" value="1"${p.scale===1?' checked':''}>ドルで入力</label>
+            <label><input class="p-unit" type="radio" name="unit-${i}" value="100"${p.scale===100?' checked':''}>1 ＝ $100</label>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  highlightSelected();
+  el('settingsError').textContent='';
   setView('settings');
 }
-
-document.getElementById('presetChip').addEventListener('click', openSettings);
-
-presetList.addEventListener('click', e => {
-  const pick = e.target.closest('.preset-pick');
-  if (!pick) return;
-  selectedIdx = Number(pick.dataset.idx);
+el('presetChip').addEventListener('click',openSettings);
+presetList.addEventListener('click',e=>{
+  const pick=e.target.closest('.preset-pick');
+  if(!pick)return;
+  selectedIdx=Number(pick.dataset.idx);
   highlightSelected();
 });
-
-presetList.addEventListener('input', e => {
-  const el = e.target;
-  const idx = Number(el.dataset.idx);
-  if (el.classList.contains('p-limit')) { presets[idx].limit = Number(el.value); savePresets(); }
-  else if (el.classList.contains('p-guar')) { presets[idx].guar = Number(el.value); savePresets(); }
-  else if (el.classList.contains('p-unit')) { presets[idx].scale = Number(el.value); savePresets(); }
-});
-
-document.getElementById('settingsApply').addEventListener('click', () => {
-  const p = presets[selectedIdx];
-  const errs = validateLG(p.limit, p.guar);
-  const errBox = document.getElementById('settingsError');
-  if (errs.length) { errBox.textContent = '⚠ ' + errs.join(' / '); return; }
-  errBox.textContent = '';
-  const prevScale = currentBetScale;
-  activeIdx = selectedIdx;
-  saveActive();
-  if (presets[activeIdx].scale !== prevScale) {
-    document.querySelectorAll('input[data-bet]').forEach(i => { i.value = ''; i.classList.remove('bad'); });
+el('settingsCancel').addEventListener('click',()=>setView('calc'));
+el('settingsApply').addEventListener('click',()=>{
+  const errors=[];
+  const draft=presets.map((p,i)=>{
+    const l=el('limit-'+i),g=el('guar-'+i);
+    const limit=parseMoney(l.value,1),guar=parseMoney(g.value,1);
+    const scale=Number(presetList.querySelector('input[name="unit-'+i+'"]:checked')?.value);
+    const errs=validateLG(limit,guar);
+    if(![1,100].includes(scale))errs.push('入力単位を選んでください');
+    if(errs.length)errors.push('卓'+p.label+'　'+errs.join(' ／ '));
+    l.classList.toggle('bad',!Number.isSafeInteger(limit)||limit<=0||limit%INPUT_UNIT!==0);
+    g.classList.toggle('bad',!Number.isSafeInteger(guar)||guar<0||guar%UNIT100!==0);
+    return {label:p.label,limit,guar,scale};
+  });
+  const nextScale=draft[selectedIdx].scale;
+  const b=readBets();
+  if(nextScale!==currentBetScale && b.errors.length)errors.push('先に計算画面でベットの入力エラーを直してください。金額は変更していません。');
+  el('settingsError').textContent=errors.join('　');
+  if(errors.length){
+    el('settingsError').scrollIntoView({block:'center'});
+    return;
   }
+  if(nextScale!==currentBetScale){
+    inputs.forEach(inp=>inp.value=convertInput(inp.value,nextScale));
+    if(undoBets)undoBets.values=undoBets.values.map(v=>convertInput(v,nextScale));
+  }
+  presets=draft;
+  activeIdx=selectedIdx;
+  reviewSettings=false;
+  el('prefNote').textContent='';
+  saveSetting(PREFS_KEY,JSON.stringify({presets,activeIdx}));
   applyActive();
   setView('calc');
 });
 
-// real-time recompute while typing in the calculator only
-document.querySelectorAll('#calcView input').forEach(i => i.addEventListener('input', () => {undoBets=null;document.getElementById('undoBtn').hidden=true;calculate();}));
-// Enter: calculate in calc view
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  if (currentView === 'calc' && e.target.matches('input[data-bet]')) { e.preventDefault(); calculate(); const next=e.target.closest('tr').nextElementSibling; if(next) next.querySelector('input').focus(); else e.target.blur(); }
-});
-
-// ===== init: restore presets & active selection, then apply =====
 loadPrefs();
-syncCalcToggle();   // 復元した calcMode をトグルに反映
+syncCalcToggle();
+fitViewport();
 applyActive();
-setCovered(true);   // always start on the blank white cover
-
+setCovered(true);
 </script>
 </body>
 </html>

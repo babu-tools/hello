@@ -145,22 +145,22 @@
       {
         "seat": 1,
         "amount": 460,
-        "effective": 360,
-        "cut": 100,
+        "effective": 400,
+        "cut": 60,
         "fixed": false
       },
       {
         "seat": 2,
         "amount": 1230,
-        "effective": 930,
-        "cut": 300,
+        "effective": 1000,
+        "cut": 230,
         "fixed": false
       },
       {
         "seat": 3,
         "amount": 2110,
-        "effective": 1710,
-        "cut": 400,
+        "effective": 1600,
+        "cut": 510,
         "fixed": false
       }
     ],
@@ -176,7 +176,7 @@
   "最低保証で固定が発生": {
     "state": "cut",
     "T": 4750,
-    "ratio": 0.6111111111111112,
+    "ratio": 0.6,
     "rows": [
       {
         "seat": 1,
@@ -214,7 +214,51 @@
     "manualPlan": [],
     "manualCutTotal": 0,
     "finalEffectiveTotal": 2950,
-    "searchFallback": false
+    "searchFallback": false,
+    "exchange": {
+      "state": "cut",
+      "T": 4750,
+      "ratio": 0.6111111111111112,
+      "rows": [
+        {
+          "seat": 1,
+          "amount": 100,
+          "effective": 100,
+          "cut": 0,
+          "fixed": false
+        },
+        {
+          "seat": 2,
+          "amount": 150,
+          "effective": 150,
+          "cut": 0,
+          "fixed": false
+        },
+        {
+          "seat": 3,
+          "amount": 2000,
+          "effective": 1230,
+          "cut": 770,
+          "fixed": false
+        },
+        {
+          "seat": 4,
+          "amount": 2500,
+          "effective": 1520,
+          "cut": 980,
+          "fixed": false
+        }
+      ],
+      "effectiveTotal": 3000,
+      "cutTotal": 1750,
+      "diff": 0,
+      "remainder": 0,
+      "manualPlan": [],
+      "manualCutTotal": 0,
+      "finalEffectiveTotal": 3000,
+      "searchFallback": false,
+      "exchanged": true
+    }
   },
   "保証合計が上限超過": {
     "state": "cut",
@@ -292,22 +336,22 @@
       {
         "seat": 2,
         "amount": 1230,
-        "effective": 800,
-        "cut": 430,
+        "effective": 820,
+        "cut": 410,
         "fixed": false
       },
       {
         "seat": 3,
         "amount": 2110,
-        "effective": 1300,
-        "cut": 810,
+        "effective": 1200,
+        "cut": 910,
         "fixed": false
       },
       {
         "seat": 4,
         "amount": 880,
-        "effective": 520,
-        "cut": 360,
+        "effective": 600,
+        "cut": 280,
         "fixed": false
       },
       {

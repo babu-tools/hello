@@ -32,9 +32,15 @@ if [ $? -ne 0 ]; then RESULT=1; fi
 "$JSC" tests/gpt/high-bet.test.js -- "$APP"
 if [ $? -ne 0 ]; then RESULT=1; fi
 
+"$JSC" tests/gpt/v2-core.test.js -- "$APP"
+if [ $? -ne 0 ]; then RESULT=1; fi
+
+"$JSC" tests/gpt/v28-core.test.js -- "$APP"
+if [ $? -ne 0 ]; then RESULT=1; fi
+
 echo ""
 if [ $RESULT -eq 0 ]; then
-  echo "（テスト成功。アプリの計算は今まで通り正しく動いています）"
+  echo "（テスト成功。通常の配分、取りすぎの軽減、両替案の独立検証を通過しました）"
 else
   echo "（テスト失敗。最近の変更で計算が変わった/壊れた可能性があります。上の❌を確認してください）"
 fi

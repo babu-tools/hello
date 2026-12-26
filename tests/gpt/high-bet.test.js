@@ -49,6 +49,10 @@ for(var t=0;t<700;t++){
 for(var t=0;t<100;t++){
  var values=[10*(1+rand(12)),10*(1+rand(12)),10*(40+rand(40))],L=10*(1+rand(80)),G=rand(3)*100;
  var r=computeSide(bets(values),L,G,'high');verify(r,L,G);
- if(r.state==='cut')assert(r.cutTotal+r.manualCutTotal===oracle(values,L,G),'独立全探索との不一致');
+ if(r.state==='cut'){
+   const strict=computeSide(bets(values),L,G,'high',false);
+   assert(strict.cutTotal+strict.manualCutTotal===oracle(values,L,G),'独立全探索との不一致');
+   assert(r.finalEffectiveTotal===strict.finalEffectiveTotal+(r.relief?r.relief.saved:0),'改善額');
+ }
 }
 print('高額配慮: 700ケース、変更='+changed+'、端数判断='+manual+'、保証床fallback='+fallbacks+'、比例版より追加カット='+extraCutCases+'。小額100ケース全探索一致。');

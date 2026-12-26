@@ -97,13 +97,18 @@ function invariantCheck(res, L, G, label) {
     check(r.cut % UNIT100 <= r.amount % UNIT100,
       label + ': $100チップ割れ (席' + r.seat + ' cut=' + r.cut + ' bet=' + r.amount + ')');
   });
-  // ★逆転禁止: ベット昇順で、カットも有効ベットも非減少（大ベットが小ベットより不利にならない）
+  // 通常の赤いカットと残額は順序を維持。例外時も赤いカットの順は固定。
+  if(res.relief){
+    var first=computeSide(rows.map(function(r){return {seat:r.seat,amount:r.amount};}),L,G,'proportional',false);
+    check(first.finalEffectiveTotal+res.relief.saved===res.finalEffectiveTotal&&res.relief.saved>0,label+' 例外で取りすぎを軽減');
+    check(pending<=100&&res.relief.raised<=100,label+' 例外の負担上限');
+  }
   var ord = rows.slice().sort(function (a, b) { return a.amount - b.amount; });
   for (var i = 1; i < ord.length; i++) {
     if (ord[i].amount === ord[i - 1].amount) continue; // 同額は対象外
     check(ord[i].cut >= ord[i - 1].cut,
       label + ': カット逆転 (席' + ord[i].seat + '$' + ord[i].amount + ' のカットが 席' + ord[i - 1].seat + '$' + ord[i - 1].amount + ' より少ない)');
-    check(ord[i].effective >= ord[i - 1].effective,
+    check(ord[i].effective+(res.relief&&!res.relief.raised?100:0) >= ord[i - 1].effective,
       label + ': 有効ベット逆転 (席' + ord[i].seat + '$' + ord[i].amount + ' の有効が 席' + ord[i - 1].seat + '$' + ord[i - 1].amount + ' より少ない)');
   }
 }
